@@ -255,3 +255,30 @@
     padding-right: 15px;
   }
 }
+
+/* ============================================================
+   DARK THEME OVERRIDES � Active Tracking
+   ============================================================ */
+[data-theme="dark"] .at-page { color: var(--ink-1); }
+[data-theme="dark"] .at-header h1,
+[data-theme="dark"] .at-content-header h2 { color: var(--ink-1); }
+[data-theme="dark"] .at-header p,
+[data-theme="dark"] .at-content-header p,
+[data-theme="dark"] .at-summary-card p { color: var(--ink-3); }
+[data-theme="dark"] .at-summary-card { background: var(--surface-1); border-color: var(--border); }
+[data-theme="dark"] .at-summary-card h2 { color: var(--ink-1); }
+[data-theme="dark"] .at-summary-icon.ongoing { background: var(--accent-soft); color: var(--accent); }
+[data-theme="dark"] .at-summary-icon.due { background: rgba(249,115,22,0.15); color: #FB923C; }
+[data-theme="dark"] .at-summary-icon.completed { background: rgba(16,185,129,0.15); color: #34D399; }
+[data-theme="dark"] .at-content { background: var(--surface-1); border-color: var(--border); }
+[data-theme="dark"] .at-content-header { border-bottom-color: var(--border-light); }
+[data-theme="dark"] .at-search { border-color: var(--border); color: var(--ink-3); background: var(--surface-2); }
+[data-theme="dark"] .at-search input { color: var(--ink-1); }
+[data-theme="dark"] .at-toolbar select { background: var(--surface-2); border-color: var(--border); color: var(--ink-1); }
+[data-theme="dark"] .at-table th { background: var(--surface-2); color: var(--ink-3); }
+[data-theme="dark"] .at-table td { border-bottom-color: var(--border-light); color: var(--ink-2); }
+[data-theme="dark"] .at-table td:nth-child(2) { color: var(--ink-1); }
+[data-theme="dark"] .at-table tbody tr:hover td { background: var(--surface-2); }
+[data-theme="dark"] .at-status.ongoing { background: var(--accent-soft); color: var(--accent); }
+[data-theme="dark"] .at-status.due-soon { background: rgba(249,115,22,0.15); color: #FB923C; }
+[data-theme="dark"] .at-status.completed { background: rgba(16,185,129,0.15); color: #34D399; }
