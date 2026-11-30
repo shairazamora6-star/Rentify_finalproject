@@ -1,9 +1,12 @@
-import { ArrowUpRight, Camera, CircleCheck, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight, Camera, CircleCheck, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useApp } from '../contexts/AppContext'
 import RentifyLogo from './RentifyLogo'
 import BackButton from './BackButton'
 
-export default function AuthLayout({ title, description, children, footer, variant }) {
+export default function AuthLayout({ title, description, children, footer, variant, eyebrow = 'YOUR RENTIFY ACCOUNT', badge, note }) {
+  const { theme, toggleTheme } = useApp()
+
   return (
     <div className={`auth-shell${variant ? ` auth-shell-${variant}` : ''}`}>
       <aside className="auth-aside">
@@ -34,17 +37,27 @@ export default function AuthLayout({ title, description, children, footer, varia
 
       <main className="auth-main">
         <div className="auth-back-button"><BackButton to="/" label="Back to landing page" /></div>
+        <button
+          className="auth-theme-toggle"
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+        >
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
         <Link className="auth-mobile-brand" to="/">
           <span className="auth-brand-mark"><RentifyLogo size={36} /></span>
           <span>Rentify</span>
         </Link>
         <div className="auth-content">
           <header className="auth-heading">
-            <span className="auth-eyebrow">YOUR RENTIFY ACCOUNT</span>
+            <span className="auth-eyebrow">{eyebrow}</span>
+            {badge && <span className="auth-heading-badge">{badge}</span>}
             <h2>{title}</h2>
             <p>{description}</p>
           </header>
           <section className="auth-card">{children}</section>
+          {note}
           {footer && <div className="auth-footer">{footer}</div>}
         </div>
       </main>

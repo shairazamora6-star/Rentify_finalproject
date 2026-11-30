@@ -1,0 +1,326 @@
+
+Integrated Final Project: Mechanics and Guidelines
+CC 316 Application Development and Emerging Technologies, integrated with Database Management Systems (DBMS), Human-Computer Interaction (HCI), and System Architecture
+Note: Point values, dates, and group counts below are proposed defaults. Adjust them to match your instructors' final requirements.
+1. Project Overview
+Each group will design, build, deploy, and present one working web application. The same system is evaluated by all three integrating subjects at once:
+Subject
+What it evaluates in the project
+DBMS
+Secure data management: database design, access control, protection of sensitive data
+HCI
+Usability: interface design, user flows, accessibility, usability testing
+System Architecture
+Integration of business logic and processes: layers, APIs, deployment, scalability
+CC 316 (host subject)
+Emerging technology integration, ethics, risk assessment, and live deployment
+The project is built around one business process traced from end to end: a user action in the interface (HCI) triggers business logic through an API (Architecture), which reads or writes protected data (DBMS), and the result returns to the user clearly and safely.
+2. Project Scenario
+Default topic: Smart Registrar Request System, based on the Campus Registrar scenario in your SAS.
+A college registrar still handles document requests (enrollment certificates, grades, records) on paper. Problems include long queues, lost forms, no way to monitor request status, repetitive encoding, limited student internet access, and staff with limited digital experience.
+Your solution must improve the process without excluding students who lack devices, internet access, or digital skills.
+Groups may propose a different topic (for example, inventory, clinic appointments, or library services) only with instructor approval, and it must satisfy every requirement in this document. DONE
+3. Learning Objectives
+By the end of the project, each student should be able to:
+Apply the application development process from requirements to deployment.
+Design a normalized, secure database that supports the business process.
+Apply UI/UX principles, design thinking, and usability testing to a real interface.
+Design and document a three-tier architecture with a REST API and deploy it live.
+Integrate at least one emerging technology (for example, an AI API) responsibly.
+Evaluate ethics, digital trust, and risk using SWOT and the risk matrix.
+Collaborate in a team and present technical work clearly.
+4. Mechanics
+4.1 Teams and Roles 
+Groups are the ones already formed. Recommended size: 4 to 5 members.
+Every group assigns a lead for each layer. One member may hold two roles in smaller groups, but every role must be covered.
+Role
+Primary responsibility
+Main subject
+Project Manager / Integrator
+Schedule, repository, merging work, integration testing, final documentation
+CC 316
+Database Lead
+ERD, schema, security controls, backups, audit logs
+DBMS
+UI/UX Lead
+Wireframes, prototype, design system, usability tests
+HCI
+Backend / Architecture Lead
+API, business logic, authentication, deployment diagram
+System Architecture
+Frontend Developer
+React screens, API connection, validation, loading and error states
+HCI + Architecture
+Every member must also contribute code or content, and the repository commit history is checked.
+4.2 Required Technology Stack
+Groups propose their stack in Milestone 1, based on the framework comparison activity. The recommended baseline:
+Layer
+Recommended
+Alternatives
+Frontend
+React + Vite
+Vue, Angular
+Backend API
+Node.js / Express
+Laravel, FastAPI, Django
+Database
+MySQL or PostgreSQL
+Any relational DBMS
+Frontend hosting
+Vercel/ 
+Netlify/ Firebase
+Backend hosting
+Render/ firebase
+Railway or similar
+Version control
+GitHub (private until submission)
+GitLab
+4.3 Milestones
+The suggested timeline is below. Replace the week labels with your actual dates.
+Milestone
+Deliverables
+Checked by
+M1: Proposal and Requirements
+Topic, problem statement, users, functional and non-functional requirements, stack justification, SWOT
+All
+M2: Design
+ERD, schema draft, wireframes (high-fidelity), architecture diagram, user flows
+DBMS, HCI, Architecture
+M3: Core Build
+Authentication, database connected, main request flow working end to end, initial live deployment
+Architecture, DBMS
+M4: Feature Complete
+All required features, AI integration, security controls, usability testing started
+All
+M5: Testing and Documentation
+Usability test results, security checklist, risk assessment, bug fixes, final report
+All
+M6: Final Presentation and Demo
+Live demo, defense, Q&A
+All
+Each milestone is a short check-in (a demo or document review), and instructors may return work that is not ready.
+5. Minimum System Requirements
+5.1 Functional Requirements (all groups)
+User authentication: registration, login, logout, password reset.
+Role-based access: at least three roles (for example, Student, Registrar Staff, Administrator), each seeing only what it is allowed to.
+Core transaction (CRUD): submit, view, update, and cancel a request (or the equivalent in your approved topic).
+Workflow and status tracking: the process has at least five connected steps with a visible status history (submitted, under review, needs correction, ready, released).
+Notifications: users are informed when the status changes (in-app is required, email or SMS is optional).
+Staff dashboard: a queue with search, filter, and approve or return actions.
+Inclusive access mode: a staff-assisted or kiosk path for users without devices, plus a documented manual fallback if the system is down.
+Emerging technology feature: at least one (see 5.2).
+Audit log: important actions (login, status change, record access) are recorded with who, what, and when.
+Reports: at least one summary view or export (for example requests per week or average processing time).
+5.2 Emerging Technology Requirement (CC 316)
+Integrate at least one of the following, and justify it as an innovation (improving an existing process), not merely something new:
+AI chatbot or assistant through an AI API (for example, Gemini or Hugging Face), using context injection so it can answer using live system data such as request status
+QR code verification of released documents
+Voice input or accessibility features
+Predictive or analytics features (for example, estimated processing time)
+An IoT or other emerging technology, with instructor approval
+AI rules: the AI must never be given more personal data than needed, must show that it is AI, must not make final decisions on requests, and must fail gracefully when the service is unavailable.
+5.3 Non-Functional Requirements
+Security, usability, performance, reliability, and maintainability. Each must be stated as a measurable requirement (for example pages load within 3 seconds on a standard connection).
+6. Requirements per Subject
+6.1 DBMS: Secure Data Management
+Required deliverables
+Entity Relationship Diagram (ERD) and data dictionary
+Normalized schema (at least 3NF) with primary keys, foreign keys, and constraints
+Minimum 6 related tables (for example, users, roles, requests, request_types, status_history, notifications, audit_logs)
+Sample data and a working database script (SQL file)
+Required security controls
+Control
+Minimum expectation
+Password storage
+Hashed with bcrypt or Argon2, never plain text
+SQL injection prevention
+Parameterized queries or a safe ORM
+Access control
+Role-based permissions enforced on the server, not just hidden in the UI
+Least privilege
+The application uses a database account with only the permissions it needs
+Sensitive data
+Identify sensitive fields and protect them (encryption or masking)
+Input validation
+Validate and sanitize on the server
+Audit trail
+Log logins, changes, and record access
+Backup and recovery
+A documented backup procedure and one tested restore
+Data privacy
+Collect only necessary data, consent notice, retention rule
+6.2 HCI: User Experience
+Required deliverables
+User research summary: target users, personas (at least 2), and user needs
+User flows and a high-fidelity wireframe or prototype (Figma, Canva, or similar)
+Design system: color palette, typography, buttons, forms, spacing, used consistently
+Application of the six UX principles: user-centered, simplicity, consistency, accessibility, feedback, efficiency
+Usability test: at least 5 participants (including at least one non-technical user), 3 task scenarios, and a results table (task success, time, errors, satisfaction)
+Documented improvements made after testing (before and after)
+Required interface qualities
+Responsive layout (works on phone and desktop)
+Clear feedback: success messages, error messages in plain language, loading indicators
+Accessibility basics: readable contrast, labels on form fields, keyboard navigation
+Security that does not harm usability: clear login flow, helpful (not revealing) error messages, session timeout warning
+Consent and privacy notice that users can understand
+6.3 System Architecture: Business Logic and Process Integration
+Required deliverables
+Architecture diagram showing the three tiers (presentation, application, data) and external services (AI API, notification service)
+Business process diagram of the main workflow (flowchart with decision symbols)
+API documentation: list of endpoints, methods, request and response examples, and which roles may call each
+Deployment diagram: where each part is hosted
+Folder structure and a short explanation of the component-based design
+Required technical practices
+Practice
+Minimum expectation
+Separation of concerns
+UI, business logic, and data access are in separate layers or modules
+REST API
+Consistent endpoints, correct HTTP methods and status codes
+Authentication
+Token or session-based (for example JWT), with protected routes
+Secrets management
+API keys and database credentials in environment variables, never committed to the repository
+AI calls through the backend
+The frontend never contains an AI or third-party key. Variables prefixed VITE_ are exposed in the browser
+Error handling
+Meaningful errors and graceful fallback when a service fails
+Deployment
+Frontend on Vercel (or equivalent) and backend on Render (or equivalent), publicly accessible
+Scalability and reliability notes
+Short discussion of what changes when users grow tenfold
+6.4 CC 316: Ethics, Risk, and Digital Trust
+SWOT analysis of the current (manual) process and of the proposed system
+Risk assessment table: at least 5 risks with likelihood, impact, risk score (likelihood × impact), risk level, and mitigation. It must include data breach, system downtime, and one AI-related risk.
+Ethical decision-making framework: answer the six questions (legal, fair, protects privacy, can it cause harm, understandable, publicly explainable) for your system.
+Digital trust plan: how the system builds trust (authentication, encryption, transparency, updates, compliance with the Data Privacy Act of 2012).
+Digitization vs. digital transformation: classify at least three features of your system and explain.
+7. Integration Requirements
+The project is graded as one system, not three separate ones. Submit a Traceability Matrix showing that each requirement flows through all layers:
+Requirement
+UI screen (HCI)
+API endpoint/logic (Architecture)
+Tables and security (DBMS)
+Risk and ethics (CC 316)
+Example: Student submits request
+Request form, confirmation message
+POST /requests, validation, notification trigger
+requests, status_history, audit_logs, parameterized insert
+Privacy notice, data minimization
+...
+...
+...
+...
+...
+The matrix needs at least 8 rows covering the main features. Also show one end-to-end trace in your demo: a student action in the UI, the API call, the database change, the audit log entry, and the resulting notification.
+8. Deliverables
+#
+Deliverable
+Format
+1
+Working application (live URLs for frontend and backend)
+Deployed links
+2
+Source code
+GitHub repository link with README (setup steps, .env.example, test accounts)
+3
+Final project documentation
+PDF or Word, see outline below
+4
+Database script and ERD
+.sql file and diagram image
+5
+Wireframes or prototype
+Figma/Canva link or PDF
+6
+Presentation slides
+8 to 12 slides
+7
+Demo video (backup)
+3 to 5 minutes, in case of connection problems during presentation
+8
+Individual contribution report
+One page per member
+Final documentation outline
+Introduction: problem, objectives, scope, users
+Requirements and SWOT analysis
+System architecture and business process (diagrams)
+Database design and security measures
+UI/UX design, design principles, and usability test results
+Emerging technology integration and justification
+Ethics, risk assessment, and digital trust
+Integration traceability matrix
+Testing summary, limitations, and recommendations
+References (APA 7th edition) and appendices
+9. Presentation Mechanics
+Length: 15 minutes presentation and live demo, plus 10 minutes Q&A (adjust to your schedule).
+Order: problem and users, architecture, live demo of the end-to-end flow, database security, UX design and test results, emerging technology, risks and ethics, conclusion.
+Every member speaks and must answer at least one question.
+Subject panel: each subject instructor asks questions about their layer, and any member may be asked about any layer. Everyone should understand the whole system.
+Live demo rules: use the deployed version with test accounts for each role. Have the backup video ready.
+10. Grading Rubric (100 points, proposed)
+Criteria
+Points
+Database and security (DBMS): schema, normalization, security controls, backup
+20
+Interface and usability (HCI): wireframes, UX principles, accessibility, usability test
+20
+Architecture and business logic: layers, API, authentication, deployment
+20
+Integration: traceability matrix, end-to-end flow works, layers consistent
+15
+Emerging technology, ethics, and risk (CC 316): AI/other tech, SWOT, risk table, digital trust
+10
+Documentation and presentation: clarity, completeness, teamwork, Q&A
+15
+Total
+100
+Performance levels for each criterion: Exemplary (90 to 100%), Satisfactory (70 to 89%), Needs Improvement (below 70%).
+Individual adjustments: a member's score may be adjusted by instructors based on the contribution report, commit history, and Q&A performance.
+Deductions (suggested)
+Exposed API keys or passwords in the repository or frontend: up to 10 points
+Passwords stored in plain text: up to 10 points
+Application not publicly accessible during the demo and no backup video: up to 10 points
+Late milestones: as per department policy
+11. Guidelines
+11.1 Security and Secrets
+Never commit .env files. Commit a .env.example with placeholder values only.
+If a key is ever exposed (including in screenshots), revoke and regenerate it immediately.
+Use test or dummy data only. Do not use real student records.
+11.2 Academic Integrity and AI Use
+AI tools may help with ideas, debugging, and code explanation, but your group must understand and be able to explain every part of the system.
+Disclose AI assistance in the documentation (what tool, what for).
+Cite all references, libraries, templates, and datasets used.
+Copying another group's project is a violation and will be handled under school policy.
+11.3 Teamwork
+Use GitHub branches and pull requests, and commit regularly. All members should have visible commits.
+Hold short regular meetings and keep a simple task board (Trello, GitHub Projects, or similar).
+Report conflicts or inactive members to the instructors early.
+11.4 Quality
+Test every role and every main flow before the demo, including error cases (wrong password, empty form, service down).
+Freeze new features one week before the final demo and use that time for testing and documentation.
+12. Final Submission Checklist
+DBMS
+☐ ERD and data dictionary
+☐ Normalized schema with at least 6 tables
+☐ Passwords hashed, queries parameterized
+☐ Role-based access enforced on the server
+☐ Audit log working
+☐ Backup and restore documented and tested
+HCI
+☐ Personas and user flows
+☐ High-fidelity wireframes or prototype
+☐ Consistent design system and accessibility basics
+☐ Usability test with at least 5 participants and documented improvements
+System Architecture
+☐ Three-tier architecture diagram and business process diagram
+☐ API documentation
+☐ Authentication and protected routes
+☐ Secrets in environment variables, AI calls through the backend
+☐ Frontend and backend deployed and publicly accessible
+CC 316 and Integration
+☐ At least one emerging technology integrated and justified
+☐ SWOT, risk table (5 or more risks), ethical framework, digital trust plan
+☐ Traceability matrix (8 or more rows)
+☐ Final documentation, slides, demo video, contribution reports
+☐ GitHub README with setup steps and test accounts

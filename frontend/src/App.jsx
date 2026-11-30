@@ -8,7 +8,6 @@ import LoadingScreen from './components/LoadingScreen'
 import Landing from './pages/customerpages/Landing'
 import RentalAssistant from './components/RentalAssistant'
 import AdminLogin from './pages/adminpages/AdminLogin'
-import AdminRegister from './pages/adminpages/AdminRegister'
 import AdminLayout from './components/AdminLayout'
 import AdminOverview from './pages/adminpages/AdminOverview'
 import AdminRentalRequests from './pages/adminpages/AdminRentalRequests'
@@ -54,8 +53,7 @@ const DeleteAccountSuccess = lazy(() => import('./pages/customerpages/DeleteAcco
 const DownloadData = lazy(() => import('./pages/customerpages/DownloadData'))
 const SubmitRequest = lazy(() => import('./pages/customerpages/SubmitRequest'))
 const LegalPage = lazy(() => import('./pages/customerpages/LegalPage'))
-const Login = lazy(() => import('./pages/customerpages/Login'))
-const Register = lazy(() => import('./pages/customerpages/Register'))
+const AuthPage = lazy(() => import('./pages/customerpages/AuthPage'))
 const ForgotPassword = lazy(() => import('./pages/customerpages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/customerpages/ResetPassword'))
 const AdminProfileLazy = lazy(() => import('./pages/adminpages/AdminProfile'))
@@ -191,8 +189,8 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={isLoggedIn ? <Navigate to="/home" replace /> : <Login />} />
-      <Route path="/register" element={isLoggedIn ? <Navigate to="/home" replace /> : <Register />} />
+      <Route path="/login" element={isLoggedIn ? <Navigate to="/home" replace /> : <AuthPage />} />
+      <Route path="/register" element={isLoggedIn ? <Navigate to="/home" replace /> : <AuthPage />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/landing" element={isLoggedIn ? <Navigate to="/home" replace /> : <Landing />} />
@@ -235,7 +233,6 @@ export default function App() {
       <Route path="/cookie-policy" element={isLoggedIn ? <GetLayout><LegalPage type="cookie-policy" /></GetLayout> : <Navigate to="/login" replace />} />
       <Route path="/dpa" element={isLoggedIn ? <GetLayout><LegalPage type="dpa" /></GetLayout> : <Navigate to="/login" replace />} />
       <Route path="/admin/login" element={<AdminLogin />} />
-      <Route path="/admin/register" element={<AdminRegister />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminOverview />} />
         <Route path="rental-requests" element={<AdminRentalRequests />} />

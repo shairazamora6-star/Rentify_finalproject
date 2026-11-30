@@ -5,37 +5,7 @@
    ============================================================ */
 
 /* ── Auth page shared ── */
-.admin-login-page {
-  min-height: 100vh;
-  min-height: 100svh;
-  flex-direction: column;
-  gap: 22px;
-}
-
-/* Login-page brand (dark text on white background) */
-.admin-login-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink-1);
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -.05em;
-  text-decoration: none;
-}
-
-/* R-square mark used on the login page */
-.admin-login-brand .admin-brand-mark,
-.auth-main .admin-brand-mark {
-  width: 36px;
-  height: 36px;
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-/* Login-page badge */
-.admin-login-brand .admin-badge,
+/* Admin badge rendered in the auth heading (AdminLogin) */
 .auth-main .admin-badge {
   padding: 3px 9px;
   border-radius: var(--radius-full);
@@ -799,9 +769,9 @@
 }
 
 [data-theme="dark"] .admin-shell .statcard {
-  border-color: var(--border);
+  border-color: var(--accent-line);
   background: var(--surface);
-  box-shadow: var(--shadow-sm), var(--shadow-md);
+  box-shadow: 0 0 0 1px rgba(91,154,229,.16), 0 0 18px rgba(91,154,229,.14), var(--shadow-md);
 }
 
 [data-theme="dark"] .admin-shell .statcard > span,
@@ -823,9 +793,9 @@
 }
 
 [data-theme="dark"] .admin-shell .panel {
-  border-color: var(--border);
+  border-color: var(--accent-line);
   background: var(--surface);
-  box-shadow: var(--shadow-sm), var(--shadow-md);
+  box-shadow: 0 0 0 1px rgba(91,154,229,.16), 0 0 18px rgba(91,154,229,.14), var(--shadow-md);
 }
 
 [data-theme="dark"] .admin-shell .panel h3 {

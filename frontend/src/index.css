@@ -491,6 +491,16 @@ h3 { font-size: 17px; font-weight: 600; }
   --danger-shadow: rgba(239, 68, 68, 0.35);
 }
 [data-theme="dark"] .app-topbar { background: rgba(17, 26, 46, 0.92); border-bottom-color: #24344F; }
+
+/* Glowing card borders under dark theme — subtle blue light so cards read on the dark canvas */
+[data-theme="dark"] .card {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 1px rgba(91,154,229,.14), 0 0 18px rgba(91,154,229,.12), 0 1px 3px rgba(0,0,0,0.4);
+}
+
+[data-theme="dark"] .card-hoverable:hover {
+  box-shadow: 0 0 0 1px rgba(91,154,229,.28), 0 0 24px rgba(91,154,229,.22), 0 4px 12px rgba(0,0,0,0.4);
+}
 [data-theme="dark"] .app-topbar-brand { color: #E2E8F0; }
 [data-theme="dark"] .app-topbar-links a { color: #94A3B8; }
 [data-theme="dark"] .app-topbar-links a:hover { background: #14283F; }
