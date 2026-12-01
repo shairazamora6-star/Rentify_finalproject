@@ -27,6 +27,10 @@ dist-ssr
 *.sw?
 data/
 !frontend/src/data/
+!api/Rentify.Api/Data/
+!api/Rentify.Api/Data/**
+!api/Rentify.Api.Tests/Data/
+!api/Rentify.Api.Tests/Data/**
 
 # .NET build artifacts
 /api/**/bin/
