@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { ArrowUpRight, MessageCircle, Send, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { apiFetch, isDemoMode } from '../lib/api'
+import { apiFetch } from '../lib/api'
 import './RentalAssistant.css'
 
 export default function RentalAssistant() {
@@ -162,7 +162,7 @@ export default function RentalAssistant() {
             />
             <button type="submit" aria-label="Send message" disabled={isLoading || !message.trim()}><Send size={17} /></button>
           </form>
-          <p className="assistant-disclaimer">{isDemoMode ? 'Demo mode: recommendations use sample listings in your browser.' : 'Your message may be sent to the configured chatbot API. Don\'t include sensitive information.'}</p>
+          <p className="assistant-disclaimer">Your message may be sent to the configured chatbot API. Don&apos;t include sensitive information.</p>
         </section>
       )}
       <button

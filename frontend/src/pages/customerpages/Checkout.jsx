@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, CalendarDays, Smartphone, Wallet, Truck, Trash2, ArrowRight } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
-import { apiFetch } from '../../lib/api';
+import { rentifyApi } from '../../lib/api';
 import {
   PAYMENT_METHODS,
   getPaymentDetailsForSubtotal,
@@ -34,50 +34,22 @@ export default function Checkout() {
     setProcessing(true);
     setBookingError('');
     try {
-      const bookingIds = [];
-      for (const c of cart) {
-        const total = (c.price || 0) * days;
-        const line = getPaymentDetailsForSubtotal(paymentMethod, total);
-        let bookingId;
-        try {
-          const res = await apiFetch('/api/rentals', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              itemId: c.id,
-              startDate: dates.start,
-              endDate: dates.end,
-              paymentMethod,
-              serviceFee: line.serviceFee,
-              damageInsurance: line.damageInsurance,
-              total: line.total,
-            }),
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.error || 'Reservation failed.');
-          }
-          const data = await res.json();
-          bookingId = data.id;
-        } catch (err) {
-          // Demo mode: keep the booking even if the backend is unreachable.
-          bookingId = Date.now();
-        }
-        bookingIds.push(bookingId);
-        addRental({
-          id: bookingId,
-          item: c,
+      const bookings = await rentifyApi.rentals.create({
+        paymentMethod,
+        items: cart.map(c => ({
+          itemId: c.id,
           startDate: dates.start,
           endDate: dates.end,
-          total: line.total,
-          status: 'upcoming',
-        });
-      }
+        })),
+      });
+      const bookingIds = bookings.map(booking => booking.id);
+      bookings.forEach(addRental);
+      const serverTotal = bookings.reduce((sum, booking) => sum + booking.total, 0);
       cart.forEach(c => removeFromCart(c.id));
       const first = cart[0];
       navigate(`/booking-confirmation/${first.id}`, {
         state: {
-          total: paymentDetails.total,
+          total: serverTotal,
           startDate: dates.start,
           endDate: dates.end,
           bookingId: bookingIds[0],

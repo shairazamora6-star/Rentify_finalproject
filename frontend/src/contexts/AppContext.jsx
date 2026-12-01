@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { mockItems, mockNotifications, mockRentals } from '../data/mockData';
-import { apiFetch, isDemoMode } from '../lib/api';
+import { mockNotifications } from '../data/mockData';
+import { clearAuthSession, rentifyApi, storeAuthSession } from '../lib/api';
 
 const AppContext = createContext();
 
@@ -34,24 +34,6 @@ const upsertLoginLog = (email, field, value) => {
   writeLoginLog(log);
 };
 
-const readStoredFavorites = () => {
-  if (!isDemoMode) return new Set();
-  try {
-    const saved = JSON.parse(localStorage.getItem('rentify_demo_favorites') || '[]');
-    return new Set(Array.isArray(saved) ? saved : []);
-  } catch {
-    return new Set();
-  }
-};
-const readStoredRentals = () => {
-  if (!isDemoMode) return [];
-  try {
-    const saved = JSON.parse(localStorage.getItem('rentify_demo_rentals') || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-};
 const readStoredCart = () => {
   try {
     const saved = JSON.parse(localStorage.getItem('rentify_cart') || '[]');
@@ -61,19 +43,29 @@ const readStoredCart = () => {
   }
 };
 
+const normalizeUser = profile => ({
+  id: profile.id,
+  name: profile.fullName,
+  email: profile.email,
+  phone: profile.phone || '',
+  location: profile.location || '',
+  profileImage: profile.avatarUrl || '',
+  avatarUrl: profile.avatarUrl || '',
+  role: profile.role || 'User',
+  rentalsCount: profile.rentalCount || 0,
+  favoritesCount: profile.favoriteCount || 0,
+});
+
 export function AppProvider({ children }) {
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getStoredUser()));
   const [user, setUser] = useState(() => {
     const saved = getStoredUser();
     return saved ? JSON.parse(saved) : null;
   });
-  const [favorites, setFavorites] = useState(readStoredFavorites);
-  const [rentals, setRentals] = useState(() => [
-    ...Object.values(mockRentals).flat(),
-    ...readStoredRentals(),
-  ]);
-  const [notifications, setNotifications] = useState(isDemoMode ? mockNotifications : []);
-  const [items, setItems] = useState(mockItems);
+  const [favorites, setFavorites] = useState(() => new Set());
+  const [rentals, setRentals] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [items, setItems] = useState([]);
   const [cart, setCart] = useState(readStoredCart);
   const [theme, setTheme] = useState(() => {
     const stored = localStorage.getItem('rentify_theme');
@@ -83,10 +75,28 @@ export function AppProvider({ children }) {
   });
 
   useEffect(() => {
-    apiFetch('/api/items')
-      .then(response => response.ok ? response.json() : Promise.reject())
+    rentifyApi.listings.list()
       .then(setItems)
-      .catch(() => setItems(mockItems));
+      .catch(() => setItems([]));
+
+    const hasToken = Boolean(localStorage.getItem('rentify_token') || sessionStorage.getItem('rentify_token'));
+    if (!hasToken) return;
+
+    rentifyApi.auth.me()
+      .then(profile => {
+        setUser(normalizeUser(profile));
+        setIsLoggedIn(true);
+      })
+      .catch(() => {
+        clearAuthSession();
+        setUser(null);
+        setIsLoggedIn(false);
+      });
+
+    rentifyApi.favorites.list().then(favorites =>
+      setFavorites(new Set(favorites.map(item => item.id))))
+      .catch(() => setFavorites(new Set()));
+    rentifyApi.rentals.list().then(setRentals).catch(() => setRentals([]));
   }, []);
 
   useEffect(() => {
@@ -97,20 +107,12 @@ export function AppProvider({ children }) {
   const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
 
   const login = async ({ email, password, remember = true }) => {
-    const response = await apiFetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
-    setUser(data.user);
+    const data = await rentifyApi.auth.login({ email, password });
+    const profile = normalizeUser(data.user);
+    storeAuthSession({ token: data.token, user: profile }, remember);
+    setUser(profile);
     setIsLoggedIn(true);
-    localStorage.removeItem('rentify_user');
-    sessionStorage.removeItem('rentify_user');
-    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(data.user));
-    // Record last login time
-    upsertLoginLog(data.user.email, 'lastLogin', new Date().toISOString());
+    upsertLoginLog(profile.email, 'lastLogin', new Date().toISOString());
   };
 
   const updateUser = (updates) => {
@@ -125,14 +127,21 @@ export function AppProvider({ children }) {
     });
   };
 
-  const register = async ({ name, email, password }) => {
-    const response = await apiFetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password }),
+  const updateProfile = async (profile) => {
+    const updated = await rentifyApi.profile.update({
+      fullName: profile.name || profile.fullName,
+      email: profile.email,
+      phone: profile.phone || '',
+      location: profile.location || '',
+      avatarUrl: profile.profileImage || profile.avatarUrl || '',
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
+    const normalized = normalizeUser(updated);
+    setUser(normalized);
+    return normalized;
+  };
+
+  const register = async ({ name, email, password }) => {
+    const data = await rentifyApi.auth.register({ fullName: name, email, password });
     return data.user;
   };
 
@@ -143,14 +152,7 @@ export function AppProvider({ children }) {
     }
     setUser(null);
     setIsLoggedIn(false);
-    localStorage.removeItem('rentify_user');
-    sessionStorage.removeItem('rentify_user');
-    localStorage.removeItem('rentify_token');
-    localStorage.removeItem('rentify_access_token');
-    localStorage.removeItem('rentify_refresh_token');
-    sessionStorage.removeItem('rentify_token');
-    sessionStorage.removeItem('rentify_access_token');
-    sessionStorage.removeItem('rentify_refresh_token');
+    clearAuthSession();
   };
 
   const addNotification = (notification) => {
@@ -173,44 +175,23 @@ export function AppProvider({ children }) {
     setNotifications([]);
   };
 
-  const toggleFavorite = (id) => {
+  const toggleFavorite = async (id) => {
+    if (favorites.has(id)) await rentifyApi.favorites.remove(id);
+    else await rentifyApi.favorites.add(id);
     setFavorites(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      if (isDemoMode) localStorage.setItem('rentify_demo_favorites', JSON.stringify([...next]));
       return next;
     });
   };
 
   const addRental = (rental) => {
-    const newRental = {
-      ...rental,
-      item: rental.item.title,
-      image: rental.item.image,
-      startDate: new Date(rental.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      endDate: new Date(rental.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      status: 'upcoming',
-    };
-    setRentals(prev => {
-      const next = [newRental, ...prev];
-      if (isDemoMode) {
-        const demoRentals = next.filter(item => !Object.values(mockRentals).flat().some(sample => sample.id === item.id));
-        localStorage.setItem('rentify_demo_rentals', JSON.stringify(demoRentals));
-      }
-      return next;
-    });
+    setRentals(prev => [rental, ...prev.filter(item => item.id !== rental.id)]);
   };
 
   const updateRental = (id, updates) => {
-    setRentals(prev => {
-      const next = prev.map(r => r.id === id ? { ...r, ...updates } : r);
-      if (isDemoMode) {
-        const demoRentals = next.filter(item => !Object.values(mockRentals).flat().some(sample => sample.id === item.id));
-        localStorage.setItem('rentify_demo_rentals', JSON.stringify(demoRentals));
-      }
-      return next;
-    });
+    setRentals(prev => prev.map(r => r.id === id ? { ...r, ...updates } : r));
   };
 
   const isFavorited = (id) => favorites.has(id);
@@ -236,7 +217,7 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, register, logout, items,
+      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, updateProfile, login, register, logout, items,
       favorites, toggleFavorite, isFavorited,
       rentals, addRental, updateRental, notifications, addNotification, deleteNotification,
       markNotificationRead, markAllNotificationsRead, clearNotifications,

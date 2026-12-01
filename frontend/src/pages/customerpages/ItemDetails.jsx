@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Check, Heart, MapPin, Share2, ShoppingCart, Star, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
 import ShareSheet from '../../components/ShareSheet';
 import BackButton from '../../components/BackButton';
@@ -11,7 +10,7 @@ export default function ItemDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toggleFavorite, isFavorited, isLoggedIn, addNotification, items, addToCart, isInCart } = useApp();
-  const item = items.find(i => i.id === parseInt(id)) || mockItems.find(i => i.id === parseInt(id));
+  const item = items.find(i => i.id === parseInt(id));
   const [selectedImage, setSelectedImage] = useState(0);
   const [showAllReviews, setShowAllReviews] = useState(false);
   const [showShareSheet, setShowShareSheet] = useState(false);

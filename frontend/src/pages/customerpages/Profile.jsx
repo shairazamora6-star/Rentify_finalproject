@@ -7,7 +7,7 @@ import './Profile.css';
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { logout, user, updateUser, rentals, favorites } = useApp();
+  const { logout, user, updateProfile, rentals, favorites } = useApp();
   const fileInputRef = useRef(null);
   const logoutCancelRef = useRef(null);
   const logoutModalRef = useRef(null);
@@ -48,7 +48,7 @@ export default function Profile() {
   };
 
   const toggleEdit = () => {
-    if (editMode) updateUser(profile);
+    if (editMode) updateProfile(profile).catch(() => {});
     setEditMode(!editMode);
   };
 
@@ -106,9 +106,8 @@ export default function Profile() {
 
   // Compute stats from rentals and favorites
   const stats = useMemo(() => {
-    const userRentals = rentals.filter(r => r.ownerId === user?.id || r.userId === user?.id);
-    const rentalsCount = userRentals.length;
-    const favoritesCount = favorites?.size ?? 0;
+    const rentalsCount = user?.rentalsCount ?? rentals.length;
+    const favoritesCount = user?.favoritesCount ?? (favorites?.size ?? 0);
     return { rentalsCount, favoritesCount };
   }, [rentals, user?.id, favorites]);
 

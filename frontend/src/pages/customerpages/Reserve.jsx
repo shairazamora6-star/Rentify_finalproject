@@ -1,9 +1,8 @@
 ﻿import { useState } from 'react';
 import { ChevronLeft, CalendarDays, Smartphone, Wallet, Truck } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
-import { apiFetch } from '../../lib/api';
+import { rentifyApi } from '../../lib/api';
 
 // ── Shared payment logic (used by Reserve and multi-item Checkout) ──
 export const PAYMENT_METHODS = [
@@ -161,7 +160,7 @@ export default function Reserve() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { items, user, addRental } = useApp();
-  const item = items.find(i => i.id === parseInt(id)) || mockItems.find(i => i.id === parseInt(id));
+  const item = items.find(i => i.id === parseInt(id));
   const [step, setStep] = useState(1);
   const [dates, setDates] = useState({ start: null, end: null });
   const [agreed, setAgreed] = useState(false);
@@ -226,29 +225,17 @@ export default function Reserve() {
 
     setIsSubmitting(true);
     try {
-      const response = await apiFetch('/api/rentals', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: user.id,
+      const [booking] = await rentifyApi.rentals.create({
+        paymentMethod,
+        items: [{
           itemId: item.id,
           startDate: dates.start,
           endDate: dates.end,
-          total: paymentDetails.total,
-        }),
+        }],
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to save this reservation.');
-      addRental({
-        id: result.id,
-        item,
-        startDate: dates.start,
-        endDate: dates.end,
-        total: paymentDetails.total,
-        status: 'upcoming',
-      });
+      addRental(booking);
       navigate(`/booking-confirmation/${id}`, {
-        state: { total: paymentDetails.total, startDate: dates.start, endDate: dates.end, bookingId: result.id },
+        state: { total: booking.total, startDate: dates.start, endDate: dates.end, bookingId: booking.id },
       });
     } catch (error) {
       setBookingError(error.message || 'Unable to save this reservation. Please try again.');

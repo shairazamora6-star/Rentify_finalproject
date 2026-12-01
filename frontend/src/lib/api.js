@@ -1,129 +1,108 @@
-import { mockItems } from '../data/mockData'
+export const API_BASE_URL =
+  (import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5089').replace(/\/$/, '')
 
-export const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
-  || (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== 'false')
+export function getStoredToken() {
+  return localStorage.getItem('rentify_token')
+    || sessionStorage.getItem('rentify_token')
+    || null
+}
 
-const demoUsersKey = 'rentify_demo_users'
-const jsonResponse = (data, status = 200) => ({
-  ok: status >= 200 && status < 300,
-  status,
-  json: async () => data,
-})
+export function storeAuthSession({ token, user }, remember = true) {
+  const storage = remember ? localStorage : sessionStorage
+  const otherStorage = remember ? sessionStorage : localStorage
+  otherStorage.removeItem('rentify_token')
+  otherStorage.removeItem('rentify_user')
+  storage.setItem('rentify_token', token)
+  storage.setItem('rentify_user', JSON.stringify(user))
+}
 
-function readStoredArray(key) {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) || '[]')
-    return Array.isArray(value) ? value : []
-  } catch {
-    return []
+export function clearAuthSession() {
+  for (const storage of [localStorage, sessionStorage]) {
+    storage.removeItem('rentify_token')
+    storage.removeItem('rentify_user')
   }
 }
 
-function getDemoUser(email) {
-  const normalizedEmail = email.trim().toLowerCase()
-  return readStoredArray(demoUsersKey).find(user => user.email === normalizedEmail)
+export function apiFetch(path, options = {}) {
+  const token = getStoredToken()
+  const headers = new Headers(options.headers || {})
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  const url = /^https?:\/\//i.test(path)
+    ? path
+    : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+  return fetch(url, { ...options, headers })
 }
 
-function getRecommendations(message) {
-  const terms = message.toLowerCase().match(/[a-z0-9]+/g) || []
-  const stopWords = new Set(['a', 'an', 'and', 'for', 'i', 'in', 'is', 'it', 'looking', 'need', 'of', 'or', 'rent', 'the', 'to', 'want', 'with'])
-  const keywords = terms.filter(term => !stopWords.has(term))
-  const budget = message.match(/(?:under|below|less than)\s*\$?(\d+)/i)
-  const maxPrice = budget ? Number(budget[1]) : null
-  const matches = mockItems
-    .map(item => {
-      const searchable = `${item.title} ${item.category} ${item.description}`.toLowerCase()
-      return { item, score: keywords.reduce((total, term) => total + Number(searchable.includes(term)), 0) }
-    })
-    .filter(({ item, score }) => score > 0 && (maxPrice === null || item.price <= maxPrice))
-    .sort((a, b) => b.score - a.score || Number(b.item.featured) - Number(a.item.featured))
-    .slice(0, 3)
-  const items = (matches.length ? matches.map(match => match.item) : mockItems
-    .filter(item => maxPrice === null || item.price <= maxPrice)
-    .sort((a, b) => Number(b.featured) - Number(a.featured))
-    .slice(0, 3))
-
-  return {
-    reply: matches.length
-      ? 'Here are a few listings that may fit what you need.'
-      : 'I could not find an exact match, but these popular rentals may help.',
-    items,
-    external: false,
+async function responseJson(response) {
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.message || data.error || `Request failed (${response.status}).`)
   }
+  return data
 }
 
-async function mockApiFetch(url, options = {}) {
-  const requestUrl = new URL(url, window.location.origin)
-  const method = (options.method || 'GET').toUpperCase()
-  let body = {}
-  if (options.body) {
-    try {
-      body = JSON.parse(options.body)
-    } catch {
-      return jsonResponse({ error: 'Request body must be valid JSON' }, 400)
-    }
-  }
-
-  if (requestUrl.pathname === '/api/items' && method === 'GET') {
-    return jsonResponse(mockItems)
-  }
-
-  if (requestUrl.pathname === '/api/auth/register' && method === 'POST') {
-    const name = typeof body.name === 'string' ? body.name.trim() : ''
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    if (!name || !email || typeof body.password !== 'string' || !body.password) {
-      return jsonResponse({ error: 'Name, email and password are required' }, 400)
-    }
-    if (getDemoUser(email)) {
-      return jsonResponse({ error: 'An account with this email already exists' }, 409)
-    }
-    const user = {
-      id: Date.now(),
-      name,
-      email,
-      location: 'San Francisco, CA',
-      avatar: name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase(),
-    }
-    localStorage.setItem(demoUsersKey, JSON.stringify([...readStoredArray(demoUsersKey), user]))
-    return jsonResponse({ user }, 201)
-  }
-
-  if (requestUrl.pathname === '/api/auth/login' && method === 'POST') {
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    if (!email || typeof body.password !== 'string' || !body.password) {
-      return jsonResponse({ error: 'Email and password are required' }, 400)
-    }
-    const user = getDemoUser(email) || {
-      id: Date.now(),
-      name: email.split('@')[0].replace(/[._-]+/g, ' '),
-      email,
-      location: 'San Francisco, CA',
-      avatar: email.slice(0, 2).toUpperCase(),
-    }
-    return jsonResponse({ user })
-  }
-
-  if (requestUrl.pathname === '/api/auth/forgot-password' && method === 'POST') {
-    return jsonResponse({ message: 'Demo mode: no reset email was sent.' })
-  }
-
-  if (requestUrl.pathname === '/api/auth/reset-password' && method === 'POST') {
-    return jsonResponse({ message: 'Demo mode: the reset flow was previewed; no password was changed.' })
-  }
-
-  if (requestUrl.pathname === '/api/assistant/recommendations' && method === 'POST') {
-    const message = typeof body.message === 'string' ? body.message.trim() : ''
-    if (!message) return jsonResponse({ error: 'Tell us what you are looking to rent' }, 400)
-    return jsonResponse(getRecommendations(message))
-  }
-
-  if (requestUrl.pathname === '/api/rentals' && method === 'POST') {
-    return jsonResponse({ id: Date.now(), status: 'upcoming' }, 201)
-  }
-
-  return jsonResponse({ error: 'This action is not available in frontend demo mode.' }, 501)
-}
-
-export function apiFetch(url, options) {
-  return isDemoMode ? mockApiFetch(url, options) : fetch(url, options)
+export const rentifyApi = {
+  auth: {
+    register: async ({ fullName, email, password }) =>
+      responseJson(await apiFetch('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ fullName, email, password }),
+      })),
+    login: async ({ email, password }) =>
+      responseJson(await apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      })),
+    me: async () => responseJson(await apiFetch('/api/auth/me')),
+  },
+  profile: {
+    get: async () => responseJson(await apiFetch('/api/users/profile')),
+    update: async profile =>
+      responseJson(await apiFetch('/api/users/profile', {
+        method: 'PUT',
+        body: JSON.stringify(profile),
+      })),
+  },
+  listings: {
+    list: async ({ category, search, location } = {}) => {
+      const params = new URLSearchParams()
+      if (category && category !== 'all') params.set('category', category)
+      if (search) params.set('search', search)
+      if (location) params.set('location', location)
+      const suffix = params.size ? `?${params}` : ''
+      return responseJson(await apiFetch(`/api/listings/${suffix}`))
+    },
+    get: async id => responseJson(await apiFetch(`/api/listings/${id}`)),
+  },
+  favorites: {
+    list: async () => responseJson(await apiFetch('/api/favorites')),
+    add: async id => {
+      const response = await apiFetch(`/api/favorites/${id}`, { method: 'POST' })
+      if (!response.ok) throw new Error('Could not add favorite.')
+      return true
+    },
+    remove: async id => {
+      const response = await apiFetch(`/api/favorites/${id}`, { method: 'DELETE' })
+      if (!response.ok) throw new Error('Could not remove favorite.')
+      return true
+    },
+  },
+  rentals: {
+    list: async () => responseJson(await apiFetch('/api/rentals/my')),
+    create: async ({ paymentMethod, items }) =>
+      responseJson(await apiFetch('/api/rentals', {
+        method: 'POST',
+        body: JSON.stringify({ paymentMethod, items }),
+      })),
+    cancel: async (id, reason) =>
+      responseJson(await apiFetch(`/api/rentals/${id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      })),
+  },
 }

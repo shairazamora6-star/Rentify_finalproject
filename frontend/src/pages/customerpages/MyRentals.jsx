@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import BackButton from '../../components/BackButton';
 import { RENTAL_STATUS_STEPS } from '../../data/mockData';
+import { rentifyApi } from '../../lib/api';
 import './MyRentals.css';
 
 const tabs = [
@@ -44,14 +45,15 @@ export default function MyRentals() {
     return match ? match.id : 1;
   };
 
-  const cancelRental = (rental) => {
-    updateRental(rental.id, {
-      status: 'cancelled',
-      cancelledAt: new Date().toISOString(),
-      cancellationReason: cancellationReason.trim() || null,
-    });
-    setConfirmCancel(null);
-    setCancellationReason('');
+  const cancelRental = async (rental) => {
+    try {
+      const cancelled = await rentifyApi.rentals.cancel(rental.id, cancellationReason.trim() || null);
+      updateRental(rental.id, cancelled);
+      setConfirmCancel(null);
+      setCancellationReason('');
+    } catch (error) {
+      setConfirmCancel({ ...rental, cancellationError: error.message });
+    }
   };
 
   const formatCancellationDate = (value) => {

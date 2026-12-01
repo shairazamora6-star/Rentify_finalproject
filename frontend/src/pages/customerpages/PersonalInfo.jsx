@@ -7,7 +7,7 @@ import './PersonalInfo.css';
 
 export default function PersonalInfo() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, setUser, addNotification, updateUser } = useApp();
+  const { user, setUser, addNotification, updateProfile, updateUser } = useApp();
   const fileInputRef = useRef(null);
 
   // Read initial tab from URL ?tab= param
@@ -68,37 +68,26 @@ export default function PersonalInfo() {
 
   const handleSave = async () => {
     setSaving(true);
-    await new Promise(r => setTimeout(r, 1000));
-
-    // Update user in context (demo mode persistence via localStorage in AppContext)
-    const updatedUser = {
-      ...user,
+    try {
+      await updateProfile({
       name: profile.fullName,
       username: profile.username,
       bio: profile.bio,
       email: profile.email,
       phone: profile.phone,
       location: profile.location,
-      avatar: profile.avatar,
       profileImage,
-    };
-    setUser(updatedUser);
-    updateUser({
-      name: profile.fullName,
-      email: profile.email,
-      phone: profile.phone,
-      location: profile.location,
-      profileImage,
-    });
-
-    setSaving(false);
-    setSaved(true);
-    addNotification({
-      type: 'profile_updated',
-      title: 'Profile Updated',
-      message: 'Your personal information has been saved.',
-    });
-    setTimeout(() => setSaved(false), 2000);
+      });
+      setSaved(true);
+      addNotification({
+        type: 'profile_updated',
+        title: 'Profile Updated',
+        message: 'Your personal information has been saved.',
+      });
+      setTimeout(() => setSaved(false), 2000);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAvatarUpload = () => {

@@ -1,5 +1,4 @@
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { mockItems } from '../../data/mockData';
 import { Star, MapPin } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 
@@ -8,7 +7,7 @@ export default function BookingConfirmation() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const { items } = useApp();
-  const item = items.find(i => i.id === parseInt(id)) || mockItems.find(i => i.id === parseInt(id));
+  const item = items.find(i => i.id === parseInt(id));
 
   if (!item) {
     return (
@@ -37,8 +36,8 @@ export default function BookingConfirmation() {
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </div>
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Booking Confirmed!</h1>
-        <p style={{ color: 'var(--ink-3)', fontSize: 15 }}>Your reservation has been successful</p>
+        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Reservation Submitted</h1>
+        <p style={{ color: 'var(--ink-3)', fontSize: 15 }}>Your reservation is pending confirmation; no payment has been charged.</p>
       </div>
 
       {/* Item Card */}
