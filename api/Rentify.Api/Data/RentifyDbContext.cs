@@ -7,6 +7,15 @@ public sealed class RentifyDbContext(DbContextOptions<RentifyDbContext> options)
 {
     public DbSet<LegacyListing> Listings => Set<LegacyListing>();
     public DbSet<LegacyUser> Users => Set<LegacyUser>();
+    public DbSet<LegacyAdminUser> AdminUsers => Set<LegacyAdminUser>();
+    public DbSet<LegacyCategory> Categories => Set<LegacyCategory>();
+    public DbSet<LegacyFeature> Features => Set<LegacyFeature>();
+    public DbSet<LegacyItemFeature> ItemFeatures => Set<LegacyItemFeature>();
+    public DbSet<LegacyItemImage> ItemImages => Set<LegacyItemImage>();
+    public DbSet<LegacyItemLocation> ItemLocations => Set<LegacyItemLocation>();
+    public DbSet<LegacyItemReview> ItemReviews => Set<LegacyItemReview>();
+    public DbSet<LegacyLocation> Locations => Set<LegacyLocation>();
+    public DbSet<LegacyUserAddress> UserAddresses => Set<LegacyUserAddress>();
     public DbSet<CustomerCredential> CustomerCredentials => Set<CustomerCredential>();
     public DbSet<RentalBooking> RentalBookings => Set<RentalBooking>();
 
@@ -45,6 +54,91 @@ public sealed class RentifyDbContext(DbContextOptions<RentifyDbContext> options)
             entity.Property(user => user.JoinedDate).HasColumnName("joined_date").HasColumnType("date");
             entity.Property(user => user.CreatedAt).HasColumnName("created_at");
             entity.Property(user => user.UpdatedAt).HasColumnName("updated_at");
+        });
+
+        modelBuilder.Entity<LegacyAdminUser>(entity =>
+        {
+            entity.ToTable("admin_users", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(user => user.Id);
+            entity.Property(user => user.Id).HasColumnName("id");
+            entity.Property(user => user.FullName).HasColumnName("full_name").HasMaxLength(200).IsRequired();
+            entity.Property(user => user.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<LegacyCategory>(entity =>
+        {
+            entity.ToTable("categories", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(category => category.Id);
+            entity.Property(category => category.Id).HasColumnName("id");
+            entity.Property(category => category.Name).HasColumnName("name").HasMaxLength(100).IsRequired();
+            entity.Property(category => category.Slug).HasColumnName("slug").HasMaxLength(100).IsRequired();
+            entity.Property(category => category.Icon).HasColumnName("icon").HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<LegacyFeature>(entity =>
+        {
+            entity.ToTable("features", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(feature => feature.Id);
+            entity.Property(feature => feature.Id).HasColumnName("id");
+            entity.Property(feature => feature.Name).HasColumnName("name").HasMaxLength(150).IsRequired();
+        });
+
+        modelBuilder.Entity<LegacyItemFeature>(entity =>
+        {
+            entity.ToTable("item_features", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(feature => new { feature.ItemId, feature.FeatureId });
+            entity.Property(feature => feature.ItemId).HasColumnName("item_id");
+            entity.Property(feature => feature.FeatureId).HasColumnName("feature_id");
+        });
+
+        modelBuilder.Entity<LegacyItemImage>(entity =>
+        {
+            entity.ToTable("item_images", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(image => image.Id);
+            entity.Property(image => image.Id).HasColumnName("id");
+            entity.Property(image => image.ItemId).HasColumnName("item_id");
+            entity.Property(image => image.ImageUrl).HasColumnName("image_url").HasMaxLength(500).IsRequired();
+            entity.Property(image => image.IsPrimary).HasColumnName("is_primary");
+            entity.Property(image => image.SortOrder).HasColumnName("sort_order");
+        });
+
+        modelBuilder.Entity<LegacyItemLocation>(entity =>
+        {
+            entity.ToTable("item_locations", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(location => new { location.ItemId, location.LocationId });
+            entity.Property(location => location.ItemId).HasColumnName("item_id");
+            entity.Property(location => location.LocationId).HasColumnName("location_id");
+        });
+
+        modelBuilder.Entity<LegacyItemReview>(entity =>
+        {
+            entity.ToTable("item_reviews", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(review => review.Id);
+            entity.Property(review => review.Id).HasColumnName("id");
+            entity.Property(review => review.ItemId).HasColumnName("item_id");
+            entity.Property(review => review.ReviewerName).HasColumnName("reviewer_name").HasMaxLength(150);
+            entity.Property(review => review.Rating).HasColumnName("rating");
+            entity.Property(review => review.Comment).HasColumnName("comment").HasMaxLength(1000);
+            entity.Property(review => review.CreatedAt).HasColumnName("created_at");
+        });
+
+        modelBuilder.Entity<LegacyLocation>(entity =>
+        {
+            entity.ToTable("locations", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(location => location.Id);
+            entity.Property(location => location.Id).HasColumnName("id");
+            entity.Property(location => location.City).HasColumnName("city").HasMaxLength(100).IsRequired();
+            entity.Property(location => location.State).HasColumnName("state").HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<LegacyUserAddress>(entity =>
+        {
+            entity.ToTable("user_addresses", "dbo", table => table.ExcludeFromMigrations());
+            entity.HasKey(address => address.Id);
+            entity.Property(address => address.Id).HasColumnName("id");
+            entity.Property(address => address.UserId).HasColumnName("user_id");
+            entity.Property(address => address.City).HasColumnName("city").HasMaxLength(100).IsRequired();
+            entity.Property(address => address.CreatedAt).HasColumnName("created_at");
         });
 
         modelBuilder.Entity<CustomerCredential>(entity =>

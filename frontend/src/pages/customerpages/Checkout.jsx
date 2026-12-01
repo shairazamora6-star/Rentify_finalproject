@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, CalendarDays, Smartphone, Wallet, Truck, Trash2, ArrowRight } from 'lucide-react';
+import { ShoppingCart, Smartphone, Wallet, Truck, Trash2, ArrowRight } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { apiFetch } from '../../lib/api';
 import {
@@ -8,8 +8,8 @@ import {
   getPaymentDetailsForSubtotal,
   DateRangePicker,
 } from './Reserve';
+import { calendarDaysBetween } from '../../lib/calendarDate';
 
-const DAY_MS = 1000 * 60 * 60 * 24;
 const methodIcon = { gcash: Smartphone, paymaya: Smartphone, gotyme: Wallet, cod: Truck };
 
 export default function Checkout() {
@@ -22,7 +22,7 @@ export default function Checkout() {
   const [bookingError, setBookingError] = useState('');
 
   const days = dates.start && dates.end
-    ? Math.ceil((new Date(dates.end) - new Date(dates.start)) / DAY_MS)
+    ? calendarDaysBetween(dates.start, dates.end)
     : 0;
 
   const lineTotals = cart.map(c => ({ ...c, total: (c.price || 0) * days }));
@@ -34,54 +34,45 @@ export default function Checkout() {
     setProcessing(true);
     setBookingError('');
     try {
-      const bookingIds = [];
-      for (const c of cart) {
-        const total = (c.price || 0) * days;
-        const line = getPaymentDetailsForSubtotal(paymentMethod, total);
-        let bookingId;
-        try {
-          const res = await apiFetch('/api/rentals', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              itemId: c.id,
-              startDate: dates.start,
-              endDate: dates.end,
-              paymentMethod,
-              serviceFee: line.serviceFee,
-              damageInsurance: line.damageInsurance,
-              total: line.total,
-            }),
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.error || 'Reservation failed.');
-          }
-          const data = await res.json();
-          bookingId = data.id;
-        } catch (err) {
-          // Demo mode: keep the booking even if the backend is unreachable.
-          bookingId = Date.now();
+      const response = await apiFetch('/api/rentals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentMethod,
+          items: cart.map(item => ({
+            itemId: item.id,
+            startDate: dates.start,
+            endDate: dates.end,
+          })),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Reservation failed.');
+      if (!Array.isArray(data.rentals) || data.rentals.length !== cart.length) {
+        throw new Error('The server returned an incomplete reservation. Refresh your rentals before trying again.');
+      }
+
+      const rentalsByItemId = new Map(data.rentals.map(rental => [rental.itemId, rental]));
+      for (const item of cart) {
+        const rental = rentalsByItemId.get(item.id);
+        if (!rental) {
+          throw new Error('The server returned an incomplete reservation. Refresh your rentals before trying again.');
         }
-        bookingIds.push(bookingId);
         addRental({
-          id: bookingId,
-          item: c,
-          startDate: dates.start,
-          endDate: dates.end,
-          total: line.total,
-          status: 'upcoming',
+          id: rental.id,
+          item,
+          startDate: rental.startDate,
+          endDate: rental.endDate,
+          total: rental.total,
+          status: rental.status,
         });
       }
       cart.forEach(c => removeFromCart(c.id));
-      const first = cart[0];
-      navigate(`/booking-confirmation/${first.id}`, {
+      const total = data.rentals.reduce((sum, rental) => sum + rental.total, 0);
+      navigate(`/booking-confirmation/${data.rentals[0].id}`, {
         state: {
-          total: paymentDetails.total,
-          startDate: dates.start,
-          endDate: dates.end,
-          bookingId: bookingIds[0],
-          itemCount: cart.length,
+          total,
+          rental: data.rentals[0],
         },
       });
     } catch (error) {

@@ -14,7 +14,7 @@ const measure = (node) => Math.max(1, Math.ceil(node.getBoundingClientRect().hei
 export default function AuthPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { login, register } = useApp()
+  const { login, register, sessionError } = useApp()
 
   // The URL is the source of truth: /register -> sign up, otherwise sign in.
   const isSignUp = location.pathname === '/register'
@@ -144,6 +144,7 @@ export default function AuthPage() {
             {location.state?.registered && !error && (
               <div className="auth-success" role="status">Account created. Please sign in.</div>
             )}
+            {sessionError && <div className="auth-error" role="alert">{sessionError}</div>}
             <div className="auth-field">
               <label htmlFor="login-email">Email address</label>
               <div className="auth-input-wrap">
@@ -251,8 +252,8 @@ export default function AuthPage() {
                   id="register-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
-                  minLength={6}
-                  placeholder="At least 6 characters"
+                  minLength={8}
+                  placeholder="At least 8 characters"
                   value={password}
                   onChange={(event) => { setPassword(event.target.value); setError('') }}
                   required

@@ -1,9 +1,10 @@
 ﻿import { useState } from 'react';
-import { ChevronLeft, CalendarDays, Smartphone, Wallet, Truck } from 'lucide-react';
+import { CalendarDays, Smartphone, Wallet, Truck } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { calendarDaysBetween, parseCalendarDate, toCalendarDate } from '../../lib/calendarDate';
 
 // ── Shared payment logic (used by Reserve and multi-item Checkout) ──
 export const PAYMENT_METHODS = [
@@ -60,8 +61,8 @@ export function DateRangePicker({ startDate, endDate, onSelect, minDate }) {
 
   const isSelected = (d) => {
     const date = new Date(viewDate.getFullYear(), viewDate.getMonth(), d);
-    const start = startDate ? new Date(startDate) : null;
-    const end = endDate ? new Date(endDate) : null;
+    const start = startDate ? parseCalendarDate(startDate) : null;
+    const end = endDate ? parseCalendarDate(endDate) : null;
     if (start && end && date >= start && date <= end) return true;
     if (start && date.getTime() === start.getTime()) return true;
     if (end && date.getTime() === end.getTime()) return true;
@@ -70,11 +71,11 @@ export function DateRangePicker({ startDate, endDate, onSelect, minDate }) {
 
   const isStart = (d) => {
     if (!startDate) return false;
-    return new Date(viewDate.getFullYear(), viewDate.getMonth(), d).getTime() === new Date(startDate).getTime();
+    return new Date(viewDate.getFullYear(), viewDate.getMonth(), d).getTime() === parseCalendarDate(startDate).getTime();
   };
   const isEnd = (d) => {
     if (!endDate) return false;
-    return new Date(viewDate.getFullYear(), viewDate.getMonth(), d).getTime() === new Date(endDate).getTime();
+    return new Date(viewDate.getFullYear(), viewDate.getMonth(), d).getTime() === parseCalendarDate(endDate).getTime();
   };
 
   const isPast = (d) => {
@@ -111,20 +112,20 @@ export function DateRangePicker({ startDate, endDate, onSelect, minDate }) {
                 const date = new Date(viewDate.getFullYear(), viewDate.getMonth(), d);
                 // No start yet → begin a new range here.
                 if (!startDate) {
-                  onSelect({ start: date.toISOString(), end: null });
+                  onSelect({ start: toCalendarDate(date), end: null });
                   return;
                 }
                 // Start set, end not yet → complete the range, or restart if clicked before start.
                 if (!endDate) {
-                  if (date >= new Date(startDate)) {
-                    onSelect({ start: startDate, end: date.toISOString() });
+                  if (date >= parseCalendarDate(startDate)) {
+                    onSelect({ start: startDate, end: toCalendarDate(date) });
                   } else {
-                    onSelect({ start: date.toISOString(), end: null });
+                    onSelect({ start: toCalendarDate(date), end: null });
                   }
                   return;
                 }
                 // Range complete → allow free editing by starting a fresh selection.
-                onSelect({ start: date.toISOString(), end: null });
+                onSelect({ start: toCalendarDate(date), end: null });
               }}
               disabled={past}
               style={{
@@ -149,7 +150,7 @@ export function DateRangePicker({ startDate, endDate, onSelect, minDate }) {
         <div style={{ marginTop: 16, padding: '12px 14px', background: 'var(--accent-soft)', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
           <CalendarDays size={16} color="var(--accent)" />
           <span style={{ fontSize: 13, color: 'var(--accent)', fontWeight: 600 }}>
-            {new Date(startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — {new Date(endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            {parseCalendarDate(startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — {parseCalendarDate(endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
           </span>
         </div>
       )}
@@ -161,7 +162,8 @@ export default function Reserve() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { items, user, addRental } = useApp();
-  const item = items.find(i => i.id === parseInt(id)) || mockItems.find(i => i.id === parseInt(id));
+  const item = items.find(i => i.id === parseInt(id))
+    || (isDemoMode ? mockItems.find(i => i.id === parseInt(id)) : undefined);
   const [step, setStep] = useState(1);
   const [dates, setDates] = useState({ start: null, end: null });
   const [agreed, setAgreed] = useState(false);
@@ -180,7 +182,7 @@ export default function Reserve() {
   }
 
   const days = dates.start && dates.end
-    ? Math.ceil((new Date(dates.end) - new Date(dates.start)) / (1000 * 60 * 60 * 24))
+    ? calendarDaysBetween(dates.start, dates.end)
     : 0;
   const subtotal = days * item.price;
 
@@ -230,25 +232,23 @@ export default function Reserve() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: user.id,
-          itemId: item.id,
-          startDate: dates.start,
-          endDate: dates.end,
-          total: paymentDetails.total,
+          paymentMethod,
+          items: [{ itemId: item.id, startDate: dates.start, endDate: dates.end }],
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to save this reservation.');
+      const rental = result.rentals[0];
       addRental({
-        id: result.id,
+        id: rental.id,
         item,
         startDate: dates.start,
         endDate: dates.end,
-        total: paymentDetails.total,
-        status: 'upcoming',
+        total: rental.total,
+        status: rental.status,
       });
-      navigate(`/booking-confirmation/${id}`, {
-        state: { total: paymentDetails.total, startDate: dates.start, endDate: dates.end, bookingId: result.id },
+      navigate(`/booking-confirmation/${rental.id}`, {
+        state: { total: rental.total, rental },
       });
     } catch (error) {
       setBookingError(error.message || 'Unable to save this reservation. Please try again.');
@@ -362,7 +362,7 @@ export default function Reserve() {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>Dates</span>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>
-                    {new Date(dates.start).toLocaleDateString()} → {new Date(dates.end).toLocaleDateString()}
+                    {parseCalendarDate(dates.start).toLocaleDateString()} → {parseCalendarDate(dates.end).toLocaleDateString()}
                   </span>
                 </div>
               </div>
@@ -482,7 +482,6 @@ export default function Reserve() {
                 { id: 'gotyme', label: 'GoTyme', icon: <Wallet size={20} />, desc: 'Home delivery • 10% Service fee • 8% Damage Insurance' },
                 { id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} />, desc: 'Face-to-face pickup • No delivery fee • 5% Damage Insurance' },
               ].map((method) => {
-                const details = getPaymentDetails(method.id);
                 return (
                   <button key={method.id} onClick={() => setPaymentMethod(method.id)} style={{
                     width: '100%', display: 'flex', alignItems: 'center', gap: 12,

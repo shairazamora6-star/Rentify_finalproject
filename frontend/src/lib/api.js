@@ -4,6 +4,9 @@ export const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
   || (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== 'false')
 
 const demoUsersKey = 'rentify_demo_users'
+let csrfToken
+let csrfTokenRequest
+
 const jsonResponse = (data, status = 200) => ({
   ok: status >= 200 && status < 300,
   status,
@@ -118,12 +121,85 @@ async function mockApiFetch(url, options = {}) {
   }
 
   if (requestUrl.pathname === '/api/rentals' && method === 'POST') {
-    return jsonResponse({ id: Date.now(), status: 'upcoming' }, 201)
+    if (!Array.isArray(body.items) || body.items.length === 0) {
+      return jsonResponse({ error: 'Add at least one item to the reservation.' }, 400)
+    }
+
+    const rentals = body.items.map((requestedItem, index) => {
+      const item = mockItems.find(candidate => candidate.id === requestedItem.itemId)
+      const startDate = new Date(requestedItem.startDate)
+      const endDate = new Date(requestedItem.endDate)
+      const days = Math.max(0, Math.round((endDate - startDate) / 86400000))
+      const subtotal = (item?.price || 0) * days
+      const serviceFee = body.paymentMethod === 'cod' ? 0 : Math.round(subtotal * 0.1 * 100) / 100
+      const damageInsurance = Math.round(subtotal * (body.paymentMethod === 'cod' ? 0.05 : 0.08) * 100) / 100
+
+      return {
+        id: Date.now() + index,
+        itemId: requestedItem.itemId,
+        itemTitle: item?.title || 'Rental item',
+        image: item?.image || null,
+        startDate: requestedItem.startDate,
+        endDate: requestedItem.endDate,
+        status: 'submitted',
+        paymentMethod: body.paymentMethod,
+        subtotal,
+        serviceFee,
+        damageInsurance,
+        total: subtotal + serviceFee + damageInsurance,
+      }
+    })
+    return jsonResponse({ rentals }, 201)
   }
 
   return jsonResponse({ error: 'This action is not available in frontend demo mode.' }, 501)
 }
 
-export function apiFetch(url, options) {
-  return isDemoMode ? mockApiFetch(url, options) : fetch(url, options)
+async function getCsrfToken() {
+  if (csrfToken) return csrfToken
+  if (!csrfTokenRequest) {
+    csrfTokenRequest = fetch('/api/auth/csrf', { credentials: 'same-origin' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Unable to secure this request. Refresh the page and try again.')
+        const data = await response.json()
+        if (typeof data.token !== 'string' || !data.token) {
+          throw new Error('The server did not provide an antiforgery token.')
+        }
+        csrfToken = data.token
+        return csrfToken
+      })
+      .finally(() => {
+        csrfTokenRequest = undefined
+      })
+  }
+  return csrfTokenRequest
+}
+
+export async function apiFetch(url, options = {}) {
+  if (isDemoMode) return mockApiFetch(url, options)
+
+  const method = (options.method || 'GET').toUpperCase()
+  const headers = new Headers(options.headers)
+  const isStateChangingApiRequest = url.startsWith('/api/')
+    && !['GET', 'HEAD', 'OPTIONS'].includes(method)
+
+  if (isStateChangingApiRequest && !headers.has('X-CSRF-TOKEN')) {
+    headers.set('X-CSRF-TOKEN', await getCsrfToken())
+  }
+
+  const response = await fetch(url, {
+    ...options,
+    headers,
+    credentials: options.credentials || 'same-origin',
+  })
+
+  if (
+    response.ok
+    && isStateChangingApiRequest
+    && ['/api/auth/login', '/api/auth/register', '/api/auth/logout'].includes(url)
+  ) {
+    csrfToken = undefined
+  }
+
+  return response
 }

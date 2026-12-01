@@ -3,6 +3,7 @@ import { BadgeCheck, Check, Heart, MapPin, Share2, ShoppingCart, Star, X } from 
 import { useNavigate, useParams } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
+import { isDemoMode } from '../../lib/api';
 import ShareSheet from '../../components/ShareSheet';
 import BackButton from '../../components/BackButton';
 import './ItemDetails.css';
@@ -11,7 +12,8 @@ export default function ItemDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toggleFavorite, isFavorited, isLoggedIn, addNotification, items, addToCart, isInCart } = useApp();
-  const item = items.find(i => i.id === parseInt(id)) || mockItems.find(i => i.id === parseInt(id));
+  const item = items.find(i => i.id === parseInt(id))
+    || (isDemoMode ? mockItems.find(i => i.id === parseInt(id)) : undefined);
   const [selectedImage, setSelectedImage] = useState(0);
   const [showAllReviews, setShowAllReviews] = useState(false);
   const [showShareSheet, setShowShareSheet] = useState(false);
@@ -40,8 +42,9 @@ export default function ItemDetails() {
   const features = item.features || ['High quality', 'Good condition', 'Available now'];
   const reviewList = Array.isArray(item.reviews) ? item.reviews : (item.reviewList || []);
   const reviewCount = Array.isArray(item.reviews) ? item.reviews.length : (item.reviews || reviewList.length || 0);
-  const ownerName = typeof item.owner === 'object' ? item.owner.name : item.owner;
-  const ownerInitials = ownerName.split(' ').map(name => name[0]).join('').slice(0, 2);
+  const ownerProfile = item.owner && typeof item.owner === 'object' ? item.owner : null;
+  const ownerName = ownerProfile?.name || (typeof item.owner === 'string' ? item.owner : '');
+  const ownerInitials = ownerName.split(' ').filter(Boolean).map(name => name[0]).join('').slice(0, 2);
   const isAvailable = item.available !== false;
   const isItemFavorited = isFavorited(item.id);
 
@@ -135,22 +138,26 @@ export default function ItemDetails() {
             <div className="item-details-owner-avatar" aria-hidden="true">{ownerInitials}</div>
             <div className="item-details-owner-info">
               <div className="item-details-owner-name">
-                <span>{ownerName}</span>
-                {(typeof item.owner !== 'object' || item.owner.verified) && (
+                <span>{ownerName || 'Owner details unavailable'}</span>
+                {(isDemoMode ? !ownerProfile || ownerProfile.verified : ownerProfile?.verified) && (
                   <span className="item-details-verified"><BadgeCheck size={13} /> Verified</span>
                 )}
               </div>
-              <p className="item-details-owner-meta">
-                Member since {typeof item.owner === 'object' ? item.owner.memberSince : '2023'} · {typeof item.owner === 'object' ? item.owner.responseRate : '98%'} response rate
-              </p>
+              {(isDemoMode || ownerProfile?.memberSince || ownerProfile?.responseRate) && (
+                <p className="item-details-owner-meta">
+                  Member since {ownerProfile?.memberSince || '2023'} · {ownerProfile?.responseRate || '98%'} response rate
+                </p>
+              )}
             </div>
-            <button
-              type="button"
-              className="item-details-profile-button"
-              onClick={() => navigate(`/owner-profile/${item.ownerId || item.id}`)}
-            >
-              Profile
-            </button>
+            {isDemoMode && (
+              <button
+                type="button"
+                className="item-details-profile-button"
+                onClick={() => navigate(`/owner-profile/${item.ownerId || item.id}`)}
+              >
+                Profile
+              </button>
+            )}
           </div>
 
           <section className="item-details-section">

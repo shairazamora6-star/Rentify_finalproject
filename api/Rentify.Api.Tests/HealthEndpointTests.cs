@@ -10,7 +10,7 @@ public sealed class HealthEndpointTests
     [Fact]
     public async Task GetHealth_ReturnsOkWithoutDatabase()
     {
-        await using var application = new WebApplicationFactory<global::Program>();
+        await using var application = new ApiFactory();
         using var client = application.CreateClient();
         using var response = await client.GetAsync("/health");
 

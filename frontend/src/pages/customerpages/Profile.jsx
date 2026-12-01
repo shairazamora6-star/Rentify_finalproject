@@ -9,6 +9,7 @@ export default function Profile() {
   const { logout, user, updateUser, rentals, favorites } = useApp();
   const fileInputRef = useRef(null);
   const [editMode, setEditMode] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [profile, setProfile] = useState({
     name: user?.name || 'John Mitchell',
     email: user?.email || 'john.mitchell@email.com',
@@ -16,7 +17,7 @@ export default function Profile() {
     location: user?.location || 'San Francisco, CA',
     joined: 'January 2024',
   });
-  const [profileImage, setProfileImage] = useState(user?.profileImage || '');
+  const [profileImage, setProfileImage] = useState(user?.avatar || user?.profileImage || '');
 
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0];
@@ -56,9 +57,14 @@ export default function Profile() {
     .join('')
     .toUpperCase();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/', { replace: true });
+  const handleLogout = async () => {
+    setLogoutError('');
+    try {
+      await logout();
+      navigate('/', { replace: true });
+    } catch (error) {
+      setLogoutError(error.message || 'Unable to sign out. Please try again.');
+    }
   };
 
   // Compute stats from rentals and favorites
@@ -257,6 +263,7 @@ export default function Profile() {
           </div>
           <span style={{ fontSize: 16, fontWeight: 500, color: 'var(--danger)' }}>Delete Account</span>
         </button>
+        {logoutError && <p role="alert" style={{ color: 'var(--danger)', marginBottom: 12 }}>{logoutError}</p>}
         <button onClick={handleLogout} style={{
           width: '100%',
           display: 'flex', alignItems: 'center', gap: 12,

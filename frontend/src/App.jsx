@@ -97,8 +97,8 @@ function GetLayout({ children }) {
                 <Bell size={18} />
               </Link>
               <Link className="app-topbar-user-profile" to="/profile" aria-label="Profile">
-                {user?.profileImage ? (
-                  <img className="app-topbar-avatar" src={user.profileImage} alt="" />
+                {user?.avatar || user?.profileImage ? (
+                  <img className="app-topbar-avatar" src={user.avatar || user.profileImage} alt="" />
                 ) : (
                   <User size={18} />
                 )}
@@ -176,7 +176,7 @@ function GetLayout({ children }) {
 }
 
 export default function App() {
-  const { isLoggedIn } = useApp()
+  const { isLoggedIn, authLoading } = useApp()
   const [appLoaded, setAppLoaded] = useState(false)
 
   useEffect(() => {
@@ -184,7 +184,7 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [])
 
-  if (!appLoaded) {
+  if (!appLoaded || authLoading) {
     return <LoadingScreen onLoaded={() => setAppLoaded(true)} />
   }
 

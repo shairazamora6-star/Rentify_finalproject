@@ -2,15 +2,37 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { Star, MapPin } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
+import { isDemoMode } from '../../lib/api';
+import { parseCalendarDate } from '../../lib/calendarDate';
+import { findRentalForConfirmation, getRentalStatusLabel } from '../../lib/rentalPresentation';
 
 export default function BookingConfirmation() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { items } = useApp();
-  const item = items.find(i => i.id === parseInt(id)) || mockItems.find(i => i.id === parseInt(id));
+  const { items, rentals, rentalsError, rentalsLoading } = useApp();
+  const rental = findRentalForConfirmation(id, rentals, state?.rental);
+  const item = items.find(entry => entry.id === rental?.itemId)
+    || (isDemoMode ? mockItems.find(entry => entry.id === rental?.itemId) : undefined);
+  const owner = item?.owner;
+  const ownerName = owner && typeof owner === 'object' ? owner.name : owner;
+  const startDate = rental?._start || rental?.startDate;
+  const endDate = rental?._end || rental?.endDate;
 
-  if (!item) {
+  if (rentalsLoading) {
+    return <p role="status" style={{ textAlign: 'center', padding: '60px 20px' }}>Loading booking details…</p>;
+  }
+
+  if (rentalsError && !rental) {
+    return (
+      <div className="page" role="alert" style={{ padding: '60px 20px', textAlign: 'center' }}>
+        <p>{rentalsError}</p>
+        <button className="btn-primary" onClick={() => navigate('/my-rentals')}>View My Rentals</button>
+      </div>
+    );
+  }
+
+  if (!rental) {
     return (
       <div className="page" style={{ padding: '60px 20px', textAlign: 'center' }}>
         <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Booking not found</p>
@@ -37,8 +59,12 @@ export default function BookingConfirmation() {
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </div>
-        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Booking Confirmed!</h1>
-        <p style={{ color: 'var(--ink-3)', fontSize: 15 }}>Your reservation has been successful</p>
+        <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>
+          {isDemoMode ? 'Booking Confirmed!' : 'Rental request submitted'}
+        </h1>
+        <p style={{ color: 'var(--ink-3)', fontSize: 15 }}>
+          {isDemoMode ? 'Your reservation has been successful' : 'Your rental request has been submitted for review.'}
+        </p>
       </div>
 
       {/* Item Card */}
@@ -47,18 +73,26 @@ export default function BookingConfirmation() {
         border: '1px solid var(--line-1)', marginBottom: 16,
       }}>
         <div style={{ display: 'flex', gap: 12 }}>
-          <img src={item.image} alt={item.title}
-            style={{ width: 80, height: 80, borderRadius: 10, objectFit: 'cover' }} />
+          {(item?.image || rental.image) && (
+            <img src={item?.image || rental.image} alt={item?.title || rental.itemTitle || rental.item}
+              style={{ width: 80, height: 80, borderRadius: 10, objectFit: 'cover' }} />
+          )}
           <div>
-            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 4 }}>{item.title}</h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-              <Star size={14} fill="var(--rating-star)" stroke="var(--rating-star)" />
-              <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>{item.rating}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <MapPin size={14} color="var(--ink-4)" />
-              <span style={{ fontSize: 13, color: 'var(--ink-4)' }}>{item.location}</span>
-            </div>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 4 }}>
+              {item?.title || rental.itemTitle || rental.item}
+            </h3>
+            {item?.rating != null && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
+                <Star size={14} fill="var(--rating-star)" stroke="var(--rating-star)" />
+                <span style={{ fontSize: 13, color: 'var(--ink-3)' }}>{item.rating}</span>
+              </div>
+            )}
+            {item?.location && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <MapPin size={14} color="var(--ink-4)" />
+                <span style={{ fontSize: 13, color: 'var(--ink-4)' }}>{item.location}</span>
+              </div>
+            )}
           </div>
         </div>
         <div style={{
@@ -67,9 +101,9 @@ export default function BookingConfirmation() {
           display: 'flex', justifyContent: 'space-around',
         }}>
           {[
-            { label: 'Owner', value: typeof item.owner === 'object' ? item.owner.name : item.owner },
-            { label: 'Total', value: state?.total != null ? `₱${state.total}` : `₱${item.price}/day` },
-            { label: 'Status', value: 'Confirmed' },
+            { label: 'Owner', value: ownerName || 'Unavailable' },
+            { label: 'Total', value: `₱${state?.total != null ? state.total : rental.total}` },
+            { label: 'Status', value: getRentalStatusLabel(rental.status, isDemoMode) },
           ].map(({ label, value }) => (
             <div key={label} style={{ textAlign: 'center' }}>
               <p style={{ fontSize: 11, color: 'var(--ink-4)', marginBottom: 2 }}>{label}</p>
@@ -77,10 +111,10 @@ export default function BookingConfirmation() {
             </div>
           ))}
         </div>
-        {state?.startDate && state?.endDate && (
+        {startDate && endDate && (
           <p style={{ marginTop: 12, textAlign: 'center', color: 'var(--ink-4)', fontSize: 12 }}>
-            {new Date(state.startDate).toLocaleDateString()} – {new Date(state.endDate).toLocaleDateString()}
-            {state.bookingId ? ` · Booking #${state.bookingId}` : ''}
+            {parseCalendarDate(startDate).toLocaleDateString()} – {parseCalendarDate(endDate).toLocaleDateString()}
+            {` · Booking #${rental.id}`}
           </p>
         )}
       </div>

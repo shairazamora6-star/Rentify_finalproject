@@ -20,7 +20,7 @@ const CATEGORY_ICONS = {
 
 export default function Search() {
   const [searchParams] = useSearchParams();
-  const { items } = useApp();
+  const { items, catalogError, catalogLoading } = useApp();
   const [query, setQuery] = useState(() => searchParams.get('q') || '');
   const [category, setCategory] = useState(() => searchParams.get('category') || 'all');
   const [sortBy, setSortBy] = useState('price');
@@ -30,7 +30,7 @@ export default function Search() {
   const [minRating, setMinRating] = useState('');
 
   let results = items.filter(item => {
-    const matchQ = !query || item.title.toLowerCase().includes(query.toLowerCase()) || item.category.toLowerCase().includes(query.toLowerCase());
+    const matchQ = !query || item.title.toLowerCase().includes(query.toLowerCase()) || (item.category || '').toLowerCase().includes(query.toLowerCase());
     const matchCat = category === 'all' || item.category === category;
     const matchPrice = !maxPrice || item.price <= Number(maxPrice);
     const matchStock = !inStockOnly || item.available;
@@ -131,7 +131,15 @@ export default function Search() {
             </label>
           </div>
 
-          {results.length === 0 ? (
+          {catalogLoading ? (
+            <p role="status" className="search-results-empty-message">Loading rental listings…</p>
+          ) : catalogError ? (
+            <div className="search-results-empty" role="alert">
+              <p className="search-results-empty-title">Rental listings are unavailable</p>
+              <p className="search-results-empty-message">{catalogError}</p>
+              <button className="search-filter-clear" onClick={() => window.location.reload()}>Retry</button>
+            </div>
+          ) : results.length === 0 ? (
             <div className="search-results-empty">
               <div className="search-results-empty-icon" aria-hidden="true">🔍</div>
               <p className="search-results-empty-title">No items found</p>

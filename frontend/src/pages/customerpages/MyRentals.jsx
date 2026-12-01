@@ -2,6 +2,8 @@
 import { Clock, CheckCircle, XCircle, CalendarDays, RefreshCw, FileText, X, Eye, AlertCircle, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
+import { isDemoMode } from '../../lib/api';
+import { canCancelRental, getInitialRentalTab } from '../../lib/rentalPresentation';
 import BackButton from '../../components/BackButton';
 import { RENTAL_STATUS_STEPS } from '../../data/mockData';
 import './MyRentals.css';
@@ -17,8 +19,8 @@ const tabs = [
 
 export default function MyRentals() {
   const navigate = useNavigate();
-  const { rentals, items, updateRental } = useApp();
-  const [activeTab, setActiveTab] = useState('active');
+  const { rentals, items, updateRental, rentalsError, rentalsLoading } = useApp();
+  const [activeTab, setActiveTab] = useState(() => getInitialRentalTab(isDemoMode));
   const [confirmCancel, setConfirmCancel] = useState(null);
   const [cancellationReason, setCancellationReason] = useState('');
   const [receiptRental, setReceiptRental] = useState(null);
@@ -113,7 +115,14 @@ export default function MyRentals() {
 
       {/* Content */}
       <div className="my-rentals-content">
-        {visibleRentals.length === 0 ? (
+        {rentalsLoading ? (
+          <p role="status" style={{ textAlign: 'center', padding: '60px 20px' }}>Loading your rentals…</p>
+        ) : rentalsError ? (
+          <div role="alert" style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--danger)' }}>
+            <p>{rentalsError}</p>
+            <button className="btn-outline" onClick={() => window.location.reload()}>Retry</button>
+          </div>
+        ) : visibleRentals.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '60px 20px' }}>
             <div style={{ fontSize: 56, marginBottom: 12 }}>
               {activeTab === 'cancelled' ? '🚫' : activeTab === 'completed' ? '✅' : activeTab === 'submitted' ? '📝' : activeTab === 'under_review' ? '🔍' : activeTab === 'ready' ? '⏳' : '📦'}
@@ -225,7 +234,7 @@ export default function MyRentals() {
                         <RefreshCw size={14} /> Extend
                       </button>
                     )}
-                    {(rental.status === 'submitted' || rental.status === 'under_review' || rental.status === 'ready' || rental.status === 'active') && (
+                    {canCancelRental(rental, isDemoMode) && (
                       <button
                         onClick={() => navigate(`/item/${getItemId(rental)}`)}
                         className="my-rental-action"

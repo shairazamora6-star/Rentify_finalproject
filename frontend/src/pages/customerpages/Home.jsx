@@ -19,7 +19,7 @@ const CATEGORY_ICONS = {
 
 export default function Home() {
   const navigate = useNavigate();
-  const { items, user, rentals } = useApp();
+  const { items, user, rentals, catalogError, catalogLoading } = useApp();
   const [activeCat, setActiveCat] = useState('all');
   const [location, setLocation] = useState('San Francisco, CA');
   const [editingLocation, setEditingLocation] = useState(false);
@@ -78,6 +78,14 @@ export default function Home() {
         items={items}
         onSearch={query => navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search')}
       />
+
+      {catalogLoading && <p role="status" style={{ padding: '12px 20px' }}>Loading rental listings…</p>}
+      {catalogError && (
+        <div role="alert" style={{ padding: '12px 20px', color: 'var(--danger)' }}>
+          <p>Rental listings are unavailable. {catalogError}</p>
+          <button className="home-inline-action" onClick={() => window.location.reload()}>Retry</button>
+        </div>
+      )}
 
       <div className="home-category-strip" role="group" aria-label="Rental categories">
         {categories.map(cat => {
