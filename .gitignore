@@ -27,3 +27,7 @@ dist-ssr
 *.sw?
 data/
 !frontend/src/data/
+
+# .NET build artifacts
+/api/**/bin/
+/api/**/obj/
