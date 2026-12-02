@@ -514,6 +514,14 @@
 /* Dark theme overrides for Auth.css */
 [data-theme="dark"] .auth-shell { background: var(--bg); }
 [data-theme="dark"] .auth-main { background: var(--bg); }
+[data-theme="dark"] .auth-aside {
+  color: #1769D2;
+  background: linear-gradient(
+    145deg,
+    #FFFFFF,
+    color-mix(in srgb, var(--accent) 12%, #FFFFFF)
+  );
+}
 [data-theme="dark"] .auth-card {
   background: #1C2B47;
   border-color: var(--line-1);
@@ -532,17 +540,17 @@
 }
 [data-theme="dark"] .auth-input-wrap > svg { color: var(--ink-4); }
 [data-theme="dark"] .auth-field label { color: var(--ink-2); }
-[data-theme="dark"] .auth-pitch h1 { color: #FFFFFF; }
-[data-theme="dark"] .auth-pitch h1 em { color: #7BB3EE; font-style: italic; }
-[data-theme="dark"] .auth-pitch p { color: #FFFFFF; }
+[data-theme="dark"] .auth-aside .auth-pitch h1 { color: #1769D2; }
+[data-theme="dark"] .auth-aside .auth-pitch h1 em { color: #1769D2; font-style: italic; }
+[data-theme="dark"] .auth-aside .auth-pitch p { color: #526780; }
 [data-theme="dark"] .auth-eyebrow { color: #FFFFFF; }
-[data-theme="dark"] .auth-aside .auth-eyebrow { color: #FFFFFF; }
 [data-theme="dark"] .auth-heading p { color: var(--ink-3); }
 [data-theme="dark"] .auth-eyebrow { color: #DCEAFF; }
 [data-theme="dark"] .auth-mobile-brand { color: var(--ink-1); }
-[data-theme="dark"] .auth-aside .auth-eyebrow { color: #94A3B8; }
-[data-theme="dark"] .auth-art-check { color: var(--ink-3); }
-[data-theme="dark"] .auth-assurance { color: var(--ink-3); }
+[data-theme="dark"] .auth-aside .auth-eyebrow { color: #1769D2; }
+[data-theme="dark"] .auth-art-orbit { border-color: rgba(23, 105, 210, .16); }
+[data-theme="dark"] .auth-art-check { color: #1769D2; }
+[data-theme="dark"] .auth-assurance { color: #526780; }
 [data-theme="dark"] .auth-options { color: var(--ink-3); }
 [data-theme="dark"] .auth-checkbox { color: var(--ink-3); }
 [data-theme="dark"] .auth-error {
@@ -563,12 +571,12 @@
 }
 [data-theme="dark"] .auth-submit:hover:not(:disabled) { background: var(--highlight); }
 [data-theme="dark"] .auth-product-card {
-  background: var(--surface);
-  color: var(--ink-2);
-  border-color: rgba(255,255,255,.62);
+  background: rgba(255, 255, 255, .94);
+  color: #12345A;
+  border-color: rgba(23, 105, 210, .18);
 }
 [data-theme="dark"] .auth-product-icon {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: #EAF2FC;
+  color: #1769D2;
 }
-[data-theme="dark"] .auth-product-copy small { color: var(--ink-4); }
+[data-theme="dark"] .auth-product-copy small { color: #526780; }
