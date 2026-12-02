@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Check, Heart, MapPin, Share2, ShoppingCart, Star, X } from 'lucide-react';
+import { Check, Heart, MapPin, Share2, ShoppingCart, Star, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
@@ -40,8 +40,6 @@ export default function ItemDetails() {
   const features = item.features || ['High quality', 'Good condition', 'Available now'];
   const reviewList = Array.isArray(item.reviews) ? item.reviews : (item.reviewList || []);
   const reviewCount = Array.isArray(item.reviews) ? item.reviews.length : (item.reviews || reviewList.length || 0);
-  const ownerName = typeof item.owner === 'object' ? item.owner.name : item.owner;
-  const ownerInitials = ownerName.split(' ').map(name => name[0]).join('').slice(0, 2);
   const isAvailable = item.available !== false;
   const isItemFavorited = isFavorited(item.id);
 
@@ -130,28 +128,6 @@ export default function ItemDetails() {
               <span>per day</span>
             </div>
           </header>
-
-          <div className="item-details-owner">
-            <div className="item-details-owner-avatar" aria-hidden="true">{ownerInitials}</div>
-            <div className="item-details-owner-info">
-              <div className="item-details-owner-name">
-                <span>{ownerName}</span>
-                {(typeof item.owner !== 'object' || item.owner.verified) && (
-                  <span className="item-details-verified"><BadgeCheck size={13} /> Verified</span>
-                )}
-              </div>
-              <p className="item-details-owner-meta">
-                Member since {typeof item.owner === 'object' ? item.owner.memberSince : '2023'} · {typeof item.owner === 'object' ? item.owner.responseRate : '98%'} response rate
-              </p>
-            </div>
-            <button
-              type="button"
-              className="item-details-profile-button"
-              onClick={() => navigate(`/owner-profile/${item.ownerId || item.id}`)}
-            >
-              Profile
-            </button>
-          </div>
 
           <section className="item-details-section">
             <h2>Description</h2>
