@@ -88,7 +88,7 @@ const REVIEWS = [
   },
 ]
 
-const TOTAL_REVIEWS = 24
+const PAGE_SIZE = 4
 const TABS = [
   { key: 'all',       label: 'All reviews' },
   { key: 'published', label: 'Published' },
@@ -151,6 +151,7 @@ const STATE_META = {
 export default function AdminReviews() {
   const [activeTab, setActiveTab] = useState('all')
   const [search, setSearch] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const [viewing, setViewing] = useState(null)
   const [exportDone, setExportDone] = useState(false)
 
@@ -174,6 +175,11 @@ export default function AdminReviews() {
       return matchTab && matchSearch
     })
   }, [activeTab, search])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const startIndex = (currentPage - 1) * PAGE_SIZE
+  const pageReviews = filtered.slice(startIndex, startIndex + PAGE_SIZE)
+  const endIndex = Math.min(startIndex + PAGE_SIZE, filtered.length)
 
   function handleExport() {
     const rows = filtered.map(r => [r.id, r.customer, r.item, r.rating + '/5', r.date, STATE_META[r.state].label, r.excerpt])
@@ -201,7 +207,10 @@ export default function AdminReviews() {
               className="an-search"
               placeholder="Search customer, item or review ID"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => {
+                setSearch(e.target.value)
+                setCurrentPage(1)
+              }}
             />
           </div>
         </div>
@@ -244,7 +253,10 @@ export default function AdminReviews() {
             <button
               key={t.key}
               className={`an-tab${activeTab === t.key ? ' an-tab-active' : ''}`}
-              onClick={() => setActiveTab(t.key)}
+              onClick={() => {
+                setActiveTab(t.key)
+                setCurrentPage(1)
+              }}
             >
               {t.label}
               <span className="an-tab-count">{counts[t.key]}</span>
@@ -275,7 +287,7 @@ export default function AdminReviews() {
                   </td>
                 </tr>
               ) : (
-                filtered.map(r => {
+                pageReviews.map(r => {
                   const StateIcon = STATE_META[r.state].icon
                   return (
                     <Fragment key={r.id}>
@@ -335,12 +347,25 @@ export default function AdminReviews() {
         {/* Pagination */}
         <div className="an-pagination">
           <span className="an-pagination-label">
-            Showing {filtered.length} of {TOTAL_REVIEWS} reviews
+            Showing {filtered.length === 0 ? 0 : startIndex + 1}
+            {filtered.length > 0 && `–${endIndex}`} of {filtered.length} reviews
           </span>
           <div className="an-pagination-controls">
-            <button className="an-page-btn" disabled>Previous</button>
-            <span className="an-page-num">1</span>
-            <button className="an-page-btn" disabled>Next</button>
+            <button
+              className="an-page-btn"
+              onClick={() => setCurrentPage(page => Math.max(1, page - 1))}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </button>
+            <span className="an-page-num">{currentPage}</span>
+            <button
+              className="an-page-btn"
+              onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}
+              disabled={currentPage === totalPages}
+            >
+              Next
+            </button>
           </div>
         </div>
       </div>

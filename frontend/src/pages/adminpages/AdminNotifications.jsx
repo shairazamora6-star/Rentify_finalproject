@@ -78,7 +78,7 @@ const EVENT_META = {
   payout:   { icon: Wallet,        cls: 'ann-ic-violet' },
 }
 
-const TOTAL_NOTIFICATIONS = 24
+const PAGE_SIZE = 4
 const TABS = [
   { key: 'all',    label: 'All' },
   { key: 'unread', label: 'Unread' },
@@ -88,6 +88,7 @@ const TABS = [
 // ── Main Component ───────────────────────────────────────────
 export default function AdminNotifications() {
   const [activeTab, setActiveTab] = useState('all')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const counts = useMemo(() => ({
     all: NOTIFICATIONS.length,
@@ -99,6 +100,11 @@ export default function AdminNotifications() {
     if (activeTab === 'all') return NOTIFICATIONS
     return NOTIFICATIONS.filter(n => n.state === activeTab)
   }, [activeTab])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const startIndex = (currentPage - 1) * PAGE_SIZE
+  const pageNotifications = filtered.slice(startIndex, startIndex + PAGE_SIZE)
+  const endIndex = Math.min(startIndex + PAGE_SIZE, filtered.length)
 
   return (
     <div className="ann-root">
@@ -145,7 +151,10 @@ export default function AdminNotifications() {
             <button
               key={t.key}
               className={`ann-tab${activeTab === t.key ? ' ann-tab-active' : ''}`}
-              onClick={() => setActiveTab(t.key)}
+              onClick={() => {
+                setActiveTab(t.key)
+                setCurrentPage(1)
+              }}
             >
               {t.label}
               <span className="ann-tab-count">{counts[t.key]}</span>
@@ -175,7 +184,7 @@ export default function AdminNotifications() {
                   </td>
                 </tr>
               ) : (
-                filtered.map(n => {
+                pageNotifications.map(n => {
                   const Icon = EVENT_META[n.icon].icon
                   const iconCls = EVENT_META[n.icon].cls
                   return (
@@ -214,12 +223,25 @@ export default function AdminNotifications() {
         {/* Pagination */}
         <div className="ann-pagination">
           <span className="ann-pagination-label">
-            Showing {filtered.length} of {TOTAL_NOTIFICATIONS} notifications
+            Showing {filtered.length === 0 ? 0 : startIndex + 1}
+            {filtered.length > 0 && `–${endIndex}`} of {filtered.length} notifications
           </span>
           <div className="ann-pagination-controls">
-            <button className="ann-page-btn" disabled>Previous</button>
-            <span className="ann-page-num">1</span>
-            <button className="ann-page-btn" disabled>Next</button>
+            <button
+              className="ann-page-btn"
+              onClick={() => setCurrentPage(page => Math.max(1, page - 1))}
+              disabled={currentPage === 1}
+            >
+              Previous
+            </button>
+            <span className="ann-page-num">{currentPage}</span>
+            <button
+              className="ann-page-btn"
+              onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}
+              disabled={currentPage === totalPages}
+            >
+              Next
+            </button>
           </div>
         </div>
       </div>
