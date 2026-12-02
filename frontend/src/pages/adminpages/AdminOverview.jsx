@@ -786,7 +786,7 @@ const filteredListings = useMemo(() => {
               value={listingSearch}
               onChange={(e) => setListingSearch(e.target.value)}
             />
-            <button className="ov-listing-filter-btn" title="Filter">
+            <button className="ov-listing-filter-btn" aria-label="Filter listings">
               <Filter size={14} />
             </button>
           </div>
@@ -912,7 +912,7 @@ const filteredListings = useMemo(() => {
         <div className="ov-card ov-activity-card">
           <div className="ov-card-header">
             <h2 className="ov-card-title">Recent Activity</h2>
-            <button className="ov-icon-btn" title="More options">
+            <button className="ov-icon-btn" aria-label="More activity options">
               <MoreHorizontal size={18} />
             </button>
           </div>

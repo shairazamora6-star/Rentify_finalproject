@@ -80,7 +80,7 @@ export default function ReturnReview() {
         display: 'flex', alignItems: 'center', gap: 12,
         borderBottom: '1px solid var(--line-1)', position: 'sticky', top: 0, zIndex: 50,
       }}>
-        <button onClick={() => navigate(-1)} style={{ padding: 4, transition: 'all 0.15s' }}
+        <button onClick={() => navigate(-1)} aria-label="Go back" style={{ padding: 4, transition: 'all 0.15s' }}
           onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; }}
           onMouseLeave={e => { e.currentTarget.style.transform = ''; }}>
           <ChevronLeft size={24} color="var(--ink-1)" />
@@ -165,6 +165,7 @@ export default function ReturnReview() {
                 {[1, 2, 3, 4, 5].map(star => (
                   <button
                     key={star}
+                    aria-label={`Rate overall experience ${star} out of 5 stars`}
                     onClick={() => setRating(star)}
                     style={{
                       padding: 4, background: 'none', border: 'none', cursor: 'pointer',
@@ -197,6 +198,7 @@ export default function ReturnReview() {
                       {[1, 2, 3, 4, 5].map(star => (
                         <button
                           key={star}
+                          aria-label={`Rate ${cat === 'Owner Communication' ? 'Store Service' : cat}, ${star} out of 5 stars`}
                           onClick={() => setDetailRating(cat, star)}
                           style={{ padding: 2, background: 'none', border: 'none', cursor: 'pointer' }}
                         >
@@ -240,7 +242,7 @@ export default function ReturnReview() {
                 {photos.map((photo, i) => (
                   <div key={i} style={{ position: 'relative', width: 80, height: 80, borderRadius: 10, overflow: 'hidden' }}>
                     <img src={photo} alt={`Photo ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    <button onClick={() => setPhotos(photos.filter((_, j) => j !== i))} style={{
+                    <button onClick={() => setPhotos(photos.filter((_, j) => j !== i))} aria-label={`Remove photo ${i + 1}`} style={{
                       position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: '50%',
                       background: 'rgba(0,0,0,0.6)', color: 'white', border: 'none', cursor: 'pointer',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',

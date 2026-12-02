@@ -248,7 +248,6 @@ useEffect(() => {
                       <td>
                         <button
                           className="cu-view-btn"
-                          title="View customer"
                           aria-label={`View ${customer.name}`}
                           onClick={() => setSelectedCustomer(customer)}
                         >

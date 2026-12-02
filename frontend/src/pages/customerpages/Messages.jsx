@@ -120,7 +120,7 @@ const ChatView = ({ conversation, onBack, onClearUnread }) => {
         display: 'flex', gap: 10, alignItems: 'center', zIndex: 40,
       }}>
         <input ref={fileRef} type="file" style={{ display: 'none' }} onChange={handleFileSelect} />
-        <button onClick={handleAttach} style={{
+        <button onClick={handleAttach} aria-label="Attach files" style={{
           width: 40, height: 40, borderRadius: '50%',
           border: 'none', background: 'var(--surface-2)', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,

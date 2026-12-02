@@ -55,7 +55,7 @@ export default function ConnectedApps() {
               </div>
               <button
                 onClick={() => revoke(app.id)}
-                title="Revoke access"
+                aria-label={`Revoke access to ${app.name}`}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 8, transition: 'all 0.15s' }}
                 onMouseEnter={e => { e.currentTarget.style.opacity = 0.7; }}
                 onMouseLeave={e => { e.currentTarget.style.opacity = ''; }}

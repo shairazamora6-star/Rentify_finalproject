@@ -263,7 +263,6 @@ const handleDeleteCategory = (id) => {
                   <div className="cs-actions">
                     <button
                         aria-label="Edit category"
-                        title="Edit category"
                         onClick={() => {
                             setEditingCategory({ ...category })
                             setShowEditForm(true)
@@ -273,7 +272,6 @@ const handleDeleteCategory = (id) => {
                         </button>
                     <button
                         aria-label="Delete category"
-                        title="Delete category"
                         onClick={() => handleDeleteCategory(category.id)}
                         >
                         <Trash2 size={15} />

@@ -140,6 +140,7 @@ export default function ShareSheet({ item, onClose }) {
           }}>
             <button
               onClick={onClose}
+              aria-label="Close share dialog"
               style={{
                 width: 34, height: 34, borderRadius: '50%',
                 background: 'var(--surface-2)', border: 'none', cursor: 'pointer',

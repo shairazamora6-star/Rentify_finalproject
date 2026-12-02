@@ -76,7 +76,7 @@ export default function SubmitRequest() {
   return (
     <div className="page" style={{ minHeight: '100vh', background: 'var(--surface-2)' }}>
       <div style={{ background: 'var(--surface)', padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid var(--line-1)', position: 'sticky', top: 0, zIndex: 50 }}>
-        <button onClick={() => navigate(-1)} style={{ padding: 4, transition: 'all 0.15s' }}
+        <button onClick={() => navigate(-1)} aria-label="Go back" style={{ padding: 4, transition: 'all 0.15s' }}
           onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; }}
           onMouseLeave={e => { e.currentTarget.style.transform = ''; }}>
           <ChevronLeft size={24} color="var(--ink-1)" />
@@ -163,7 +163,7 @@ export default function SubmitRequest() {
                     <p style={{ fontSize: 13, color: 'var(--ink-1)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.name}</p>
                     <p style={{ fontSize: 11, color: 'var(--ink-4)' }}>{formatSize(file.size)}</p>
                   </div>
-                  <button onClick={() => handleRemoveAttachment(index)} style={{ padding: 4, cursor: 'pointer', background: 'none', border: 'none' }}>
+                  <button onClick={() => handleRemoveAttachment(index)} aria-label={`Remove ${file.name}`} style={{ padding: 4, cursor: 'pointer', background: 'none', border: 'none' }}>
                     <X size={14} color="var(--ink-4)" />
                   </button>
                 </div>

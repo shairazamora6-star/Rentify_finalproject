@@ -67,7 +67,7 @@ export default function ExtendRentalPending() {
           display: 'flex', alignItems: 'center', gap: 12,
           borderBottom: '1px solid var(--line-1)', position: 'sticky', top: 0, zIndex: 50,
         }}>
-          <button onClick={() => navigate(-1)} style={{ padding: 4 }} onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; }} onMouseLeave={e => { e.currentTarget.style.transform = ''; }}>
+          <button onClick={() => navigate(-1)} aria-label="Go back" style={{ padding: 4 }} onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.05)'; }} onMouseLeave={e => { e.currentTarget.style.transform = ''; }}>
             <ChevronLeft size={24} color="var(--ink-1)" />
           </button>
           <span style={{ fontWeight: 700, fontSize: 18 }}>Extend Rental</span>
