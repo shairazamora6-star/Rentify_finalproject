@@ -229,7 +229,7 @@ export default function Messages() {
           <div style={{ textAlign: 'center', padding: '60px 20px' }}>
             <div style={{ fontSize: 48, marginBottom: 12 }}>💬</div>
             <p style={{ color: 'var(--ink-3)', fontWeight: 600 }}>No conversations yet</p>
-            <p style={{ color: 'var(--ink-4)', fontSize: 13, marginTop: 4 }}>Start chatting with sellers</p>
+            <p style={{ color: 'var(--ink-4)', fontSize: 13, marginTop: 4 }}>Start a conversation with Rentify Support</p>
           </div>
         ) : (
           conversations.map(conv => (

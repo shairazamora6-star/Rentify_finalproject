@@ -6,8 +6,6 @@ import {
   Eye,
   MessageCircle,
   Percent,
-  CheckCircle2,
-  Clock,
 } from 'lucide-react'
 import './AdminEarnings.css'
 
@@ -41,48 +39,7 @@ const RANGE_TABS = [
   { key: '90days', label: '90 days' },
 ]
 
-const PAYOUTS = [
-  {
-    id: 'PO-3105',
-    owner: 'Mia Reyes',
-    item: 'DJI Air 3 Drone',
-    amount: 8900,
-    date: 'Today, 9:14 AM',
-    state: 'processed',
-  },
-  {
-    id: 'PO-3104',
-    owner: 'Jessa Yu',
-    item: 'Sony Alpha 7 III',
-    amount: 5600,
-    date: 'Today, 7:48 AM',
-    state: 'processed',
-  },
-  {
-    id: 'PO-3103',
-    owner: 'Erwin Tuffo',
-    item: 'Epson Printer L3110',
-    amount: 3900,
-    date: 'Yesterday, 4:47 PM',
-    state: 'pending',
-  },
-  {
-    id: 'PO-3102',
-    owner: 'Luis Tan',
-    item: 'Canon EOS R5',
-    amount: 7200,
-    date: 'Yesterday, 9:15 AM',
-    state: 'processed',
-  },
-  {
-    id: 'PO-3101',
-    owner: 'Alex Rivera',
-    item: 'Outdoor gear bundle',
-    amount: 12450,
-    date: 'Sun, 5:30 PM',
-    state: 'processed',
-  },
-]
+const VERIFIED_STORE_REVENUE = []
 
 const CATEGORIES = [
   { label: 'Cameras',  pct: 60, color: 'var(--primary)' },
@@ -160,16 +117,15 @@ export default function AdminEarnings() {
   const allTimeTotal = 42350
 
   function handleExport() {
-    const rows = PAYOUTS.map((p) => [
-      p.id,
-      p.owner,
-      p.item,
-      formatPHP(p.amount),
-      p.date,
-      p.state,
+    const rows = VERIFIED_STORE_REVENUE.map((record) => [
+      record.id,
+      record.item,
+      formatPHP(record.amount),
+      record.date,
+      record.state,
     ])
     const csv = buildCsv(
-      ['Payout ID', 'Owner', 'Item', 'Amount', 'Date', 'State'],
+      ['Transaction ID', 'Item', 'Revenue Amount', 'Date', 'Status'],
       rows
     )
     downloadCsv(csv, `rentify-earnings-${range}.csv`)
@@ -185,7 +141,10 @@ export default function AdminEarnings() {
         <div>
           <h1 className="ae-page-title">Earnings &amp; Payments</h1>
           <p className="ae-page-subtitle">
-            Track owner payouts, revenue by category and marketplace performance.
+            Rentify Store revenue and category performance.
+          </p>
+          <p className="ae-page-subtitle">
+            Demo data only—not actual Rentify Store revenue.
           </p>
         </div>
         <button
@@ -204,15 +163,15 @@ export default function AdminEarnings() {
             <Wallet size={20} />
           </div>
           <div>
-            <h2 className="ae-summary-title">Total earnings</h2>
-            <p className="ae-summary-sub">Across all settled payouts</p>
+            <h2 className="ae-summary-title">Total earnings (demo)</h2>
+            <p className="ae-summary-sub">Sample figure—not verified store revenue</p>
           </div>
         </div>
         <div className="ae-summary-value-group">
           <span className="ae-summary-value">{formatPHP(allTimeTotal)}</span>
           <span className="ae-summary-trend">
             <TrendingUp size={14} />
-            12% increase in October
+            Sample trend: 12% increase in October
           </span>
         </div>
       </div>
@@ -223,7 +182,7 @@ export default function AdminEarnings() {
           <div>
             <h2 className="ae-card-title">Revenue</h2>
             <p className="ae-card-subtitle">
-              {formatPHP(rangeTotal)} earned in the selected period
+              {formatPHP(rangeTotal)} demo total for the selected period
             </p>
           </div>
           <div className="ae-range-tabs">
@@ -276,12 +235,12 @@ export default function AdminEarnings() {
         </div>
       </div>
 
-      {/* ── Payouts card ── */}
+      {/* ── Store revenue card ── */}
       <div className="ae-payouts-card">
         <div className="ae-card-header">
           <div>
-            <h2 className="ae-card-title">Recent payouts</h2>
-            <p className="ae-card-subtitle">Settled transfers to rental owners</p>
+            <h2 className="ae-card-title">Rentify Store revenue</h2>
+            <p className="ae-card-subtitle">Verified store revenue transactions</p>
           </div>
         </div>
 
@@ -289,31 +248,28 @@ export default function AdminEarnings() {
           <table className="ae-table">
             <thead>
               <tr>
-                <th>Payout</th>
-                <th>Owner</th>
+                <th>Transaction</th>
                 <th>Item</th>
-                <th>Amount</th>
+                <th>Revenue</th>
                 <th>Date</th>
-                <th>State</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              {PAYOUTS.map((p) => (
-                <tr key={p.id} className="ae-row">
-                  <td className="ae-payout-id">{p.id}</td>
-                  <td>{p.owner}</td>
-                  <td className="ae-muted">{p.item}</td>
-                  <td className="ae-amount">{formatPHP(p.amount)}</td>
-                  <td className="ae-muted">{p.date}</td>
-                  <td>
-                    <span className={`ae-pill ae-pill-${p.state}`}>
-                      {p.state === 'processed'
-                        ? <CheckCircle2 size={11} />
-                        : <Clock size={11} />}
-                      {p.state === 'processed' ? 'Processed' : 'Pending'}
-                    </span>
+              {VERIFIED_STORE_REVENUE.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="ae-muted" style={{ textAlign: 'center', padding: '24px' }}>
+                    No verified Rentify Store revenue records are available yet.
                   </td>
                 </tr>
+              ) : VERIFIED_STORE_REVENUE.map((record) => (
+                  <tr key={record.id} className="ae-row">
+                    <td className="ae-payout-id">{record.id}</td>
+                    <td className="ae-muted">{record.item}</td>
+                    <td className="ae-amount">{formatPHP(record.amount)}</td>
+                    <td className="ae-muted">{record.date}</td>
+                    <td>{record.state}</td>
+                  </tr>
               ))}
             </tbody>
           </table>
@@ -322,7 +278,7 @@ export default function AdminEarnings() {
         {/* Pagination */}
         <div className="ae-pagination">
           <span className="ae-pagination-label">
-            Showing {PAYOUTS.length} of {PAYOUTS.length} payouts
+            Showing {VERIFIED_STORE_REVENUE.length} of {VERIFIED_STORE_REVENUE.length} store revenue records
           </span>
           <div className="ae-pagination-controls">
             <button className="ae-page-btn" disabled>Previous</button>

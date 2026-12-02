@@ -34,8 +34,8 @@ export default function ExtendRentalPending() {
       bg: 'var(--warning-soft)',
       border: 'var(--warning-line)',
       title: 'Extension Request Sent',
-      subtitle: 'Waiting for owner approval',
-      description: 'The owner has been notified and will respond within 24 hours. Your current rental continues until a decision is made.',
+      subtitle: 'Waiting for Rentify Admin approval',
+      description: 'The Rentify Admin has been notified and will respond within 24 hours. Your current rental continues until a decision is made.',
     },
     approved: {
       icon: CheckCircle,
@@ -44,7 +44,7 @@ export default function ExtendRentalPending() {
       border: 'var(--success-line)',
       title: 'Extension Approved!',
       subtitle: 'Your rental has been extended',
-      description: 'The owner approved your extension request. The new end date is confirmed.',
+      description: 'The Rentify Admin approved your extension request. The new end date is confirmed.',
     },
     rejected: {
       icon: XCircle,
@@ -52,8 +52,8 @@ export default function ExtendRentalPending() {
       bg: 'var(--danger-soft)',
       border: 'var(--danger-line)',
       title: 'Extension Declined',
-      subtitle: 'Owner declined the extension',
-      description: 'The owner has declined your extension request. Your rental will end on the original date.',
+      subtitle: 'Rentify Admin declined the extension',
+      description: 'The Rentify Admin has declined your extension request. Your rental will end on the original date.',
     },
   };
 
@@ -99,7 +99,7 @@ export default function ExtendRentalPending() {
                 style={{ width: 64, height: 64, borderRadius: 10, objectFit: 'cover' }} />
               <div>
                 <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, color: 'var(--ink-1)' }}>{item.title}</h3>
-                <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>Owner: {item.owner}</p>
+                <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>Store: Rentify Store</p>
               </div>
             </div>
             <div style={{

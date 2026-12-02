@@ -22,12 +22,7 @@ export default function HelpSupport() {
     },
     {
       question: 'What if I have an issue with my rental?',
-      answer: 'Contact the owner directly via Messages or call our support team at +1 (800) 555-1234.',
-      open: false,
-    },
-    {
-      question: 'How do I become an owner?',
-      answer: 'Go to Account Settings > Become an Owner and complete the verification process.',
+      answer: 'Contact Rentify Support using the Contact Support or Submit a Request options below, or call our support team at +1 (800) 555-1234.',
       open: false,
     },
   ]);

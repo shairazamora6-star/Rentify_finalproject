@@ -36,7 +36,7 @@ export default function NotificationPrefs() {
       icon: Bell,
       items: [
         { key: 'pushRentalUpdates', label: 'Rental Updates', desc: 'Booking confirmations, extensions, returns' },
-        { key: 'pushMessages', label: 'New Messages', desc: 'Chat messages from owners and renters' },
+        { key: 'pushMessages', label: 'New Messages', desc: 'Chat messages from Rentify Support' },
         { key: 'pushOffers', label: 'Offers & Deals', desc: 'Special offers on items you viewed' },
         { key: 'pushReminders', label: 'Reminders', desc: 'Upcoming rentals, return deadlines' },
         { key: 'pushPromotions', label: 'Promotions', desc: 'Marketing campaigns and announcements' },
@@ -47,7 +47,7 @@ export default function NotificationPrefs() {
       icon: Mail,
       items: [
         { key: 'emailRentalUpdates', label: 'Rental Updates', desc: 'Booking confirmations, extensions, returns' },
-        { key: 'emailMessages', label: 'New Messages', desc: 'Chat messages from owners and renters' },
+        { key: 'emailMessages', label: 'New Messages', desc: 'Chat messages from Rentify Support' },
         { key: 'emailOffers', label: 'Offers & Deals', desc: 'Special offers on items you viewed' },
         { key: 'emailReminders', label: 'Reminders', desc: 'Upcoming rentals, return deadlines' },
         { key: 'emailPromotions', label: 'Promotions', desc: 'Marketing campaigns and announcements' },

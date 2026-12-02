@@ -120,7 +120,7 @@ export default function ReturnReview() {
 
             <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Confirm Return</h2>
             <p style={{ color: 'var(--ink-3)', fontSize: 15, lineHeight: 1.6, marginBottom: 32 }}>
-              Please confirm that you have returned <strong>{item.title}</strong> to the owner in good condition.
+              Please confirm that you have returned <strong>{item.title}</strong> in good condition to Rentify Store.
               Once confirmed, you'll be able to leave a review for your rental experience.
             </p>
 
@@ -132,8 +132,8 @@ export default function ReturnReview() {
               {[
                 'Item is clean and undamaged',
                 'All accessories returned',
-                'Met owner at agreed location',
-                'Received confirmation from owner',
+                'Completed handoff with Rentify Store staff',
+                'Received return confirmation from Rentify Store staff',
               ].map((check, i) => (
                 <label key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, cursor: 'pointer' }}>
                   <input
@@ -190,7 +190,9 @@ export default function ReturnReview() {
               {['Condition Accuracy', 'Owner Communication', 'Pickup/Return Process', 'Value for Money'].map((cat, i) => (
                 <div key={cat} style={{ marginBottom: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span style={{ fontSize: 13, color: 'var(--ink-2)' }}>{cat}</span>
+                    <span style={{ fontSize: 13, color: 'var(--ink-2)' }}>
+                      {cat === 'Owner Communication' ? 'Store Service' : cat}
+                    </span>
                     <div style={{ display: 'flex', gap: 4 }}>
                       {[1, 2, 3, 4, 5].map(star => (
                         <button

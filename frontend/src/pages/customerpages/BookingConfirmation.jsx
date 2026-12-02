@@ -67,7 +67,7 @@ export default function BookingConfirmation() {
           display: 'flex', justifyContent: 'space-around',
         }}>
           {[
-            { label: 'Owner', value: typeof item.owner === 'object' ? item.owner.name : item.owner },
+            { label: 'Store', value: 'Rentify Store' },
             { label: 'Total', value: state?.total != null ? `₱${state.total}` : `₱${item.price}/day` },
             { label: 'Status', value: 'Confirmed' },
           ].map(({ label, value }) => (

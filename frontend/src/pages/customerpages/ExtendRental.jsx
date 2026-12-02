@@ -134,7 +134,7 @@ export default function ExtendRental() {
     addNotification({
       type: 'extension_requested',
       title: 'Extension Requested',
-      message: `Your extension request for ${item?.title} has been sent to the owner.`,
+      message: `Your extension request for ${item?.title} has been sent to the Rentify Admin for approval.`,
     });
 
     setProcessing(false);
@@ -419,10 +419,10 @@ export default function ExtendRental() {
                 <AlertCircle size={18} color="var(--warning)" style={{ flexShrink: 0, marginTop: 1 }} />
                 <div>
                   <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--warning)', marginBottom: 4 }}>
-                    Owner approval required
+                    Rentify Admin approval required
                   </p>
                   <p style={{ fontSize: 12, color: 'var(--warning)' }}>
-                    This extension request will be sent to the owner for approval. Your rental continues until they respond.
+                    This extension request will be sent to the Rentify Admin for approval. Your rental continues until a decision is made.
                   </p>
                 </div>
               </div>
