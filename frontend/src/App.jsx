@@ -41,7 +41,6 @@ const DataPermissions = lazy(() => import('./pages/customerpages/DataPermissions
 const ActivityStatus = lazy(() => import('./pages/customerpages/ActivityStatus'))
 const NotificationPrefs = lazy(() => import('./pages/customerpages/NotificationPrefs'))
 const PersonalInfo = lazy(() => import('./pages/customerpages/PersonalInfo'))
-const OwnerProfile = lazy(() => import('./pages/customerpages/OwnerProfile'))
 const HelpSupport = lazy(() => import('./pages/customerpages/HelpSupport'))
 const ExtendRental = lazy(() => import('./pages/customerpages/ExtendRental'))
 const ExtendRentalPending = lazy(() => import('./pages/customerpages/ExtendRentalPending'))
@@ -214,7 +213,6 @@ export default function App() {
       <Route path="/activity-status" element={isLoggedIn ? <GetLayout><ActivityStatus /></GetLayout> : <Navigate to="/login" replace />} />
       <Route path="/notifications-settings" element={isLoggedIn ? <GetLayout><NotificationPrefs /></GetLayout> : <Navigate to="/login" replace />} />
       <Route path="/personal-info" element={isLoggedIn ? <GetLayout><PersonalInfo /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/owner-profile/:id" element={isLoggedIn ? <GetLayout><OwnerProfile /></GetLayout> : <Navigate to="/login" replace />} />
       <Route path="/help-support" element={isLoggedIn ? <GetLayout><HelpSupport /></GetLayout> : <Navigate to="/login" replace />} />
       <Route path="/extend-rental/:id" element={isLoggedIn ? <GetLayout><ExtendRental /></GetLayout> : <Navigate to="/login" replace />} />
       <Route path="/extend-rental-pending/:id" element={isLoggedIn ? <GetLayout><ExtendRentalPending /></GetLayout> : <Navigate to="/login" replace />} />
@@ -241,7 +239,6 @@ export default function App() {
         <Route path="listings/new" element={<AdminStub title="Add New Item" />} />
         <Route path="categories" element={<CategoriesSearch />} />
         <Route path="customers" element={<Customers />} />
-        <Route path="owners" element={<AdminStub title="Owners" />} />
         <Route path="earnings" element={<AdminEarnings />} />
         <Route path="analytics" element={<Reports />} />
         <Route path="reviews" element={<AdminReviews />} />
