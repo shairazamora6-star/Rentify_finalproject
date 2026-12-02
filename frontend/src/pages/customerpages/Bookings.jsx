@@ -9,6 +9,11 @@ const rows = [
 
 export default function Bookings() {
   const [selectedBooking, setSelectedBooking] = React.useState(null);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredRows = rows.filter((row) =>
+    row.some((value) => value.toLowerCase().includes(normalizedQuery))
+  );
 
   return (
     <section className="page">
@@ -21,7 +26,11 @@ export default function Bookings() {
 
       <div className="panel table-panel">
         <div className="toolbar">
-          <input placeholder="Search bookings..." />
+          <input
+            placeholder="Search bookings..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
         </div>
 
         <table>
@@ -37,31 +46,39 @@ export default function Bookings() {
           </thead>
 
           <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                {r.map((v, j) => (
-                  <td key={j}>
-                    {j === 4 ? (
-                      <span className={`status ${v.toLowerCase()}`}>
-                        {v}
-                      </span>
-                    ) : (
-                      v
-                    )}
+            {filteredRows.length ? (
+              filteredRows.map((r) => (
+                <tr key={r[0]}>
+                  {r.map((v, j) => (
+                    <td key={j}>
+                      {j === 4 ? (
+                        <span className={`status ${v.toLowerCase()}`}>
+                          {v}
+                        </span>
+                      ) : (
+                        v
+                      )}
+                    </td>
+                  ))}
+                  <td>
+                    <button
+                      className="textbtn"
+                      type="button"
+                      aria-label={`View details for booking ${r[0]}`}
+                      onClick={() => setSelectedBooking(r)}
+                    >
+                      Details
+                    </button>
                   </td>
-                ))}
-                <td>
-                  <button
-                    className="textbtn"
-                    type="button"
-                    aria-label={`View details for booking ${r[0]}`}
-                    onClick={() => setSelectedBooking(r)}
-                  >
-                    Details
-                  </button>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={6} style={{ color: 'var(--ink-3)', textAlign: 'center' }}>
+                  No bookings found.
                 </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>
