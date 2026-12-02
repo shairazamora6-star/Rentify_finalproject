@@ -3,7 +3,15 @@ import { Link } from 'react-router-dom'
 import RentifyLogo from './RentifyLogo'
 import BackButton from './BackButton'
 
-export default function AuthLayout({ title, description, children, footer, variant }) {
+export default function AuthLayout({
+  title,
+  description,
+  children,
+  footer,
+  variant,
+  eyebrow = 'YOUR RENTIFY ACCOUNT',
+  eyebrowClassName,
+}) {
   return (
     <div className={`auth-shell${variant ? ` auth-shell-${variant}` : ''}`}>
       <aside className="auth-aside">
@@ -40,7 +48,9 @@ export default function AuthLayout({ title, description, children, footer, varia
         </Link>
         <div className="auth-content">
           <header className="auth-heading">
-            <span className="auth-eyebrow">YOUR RENTIFY ACCOUNT</span>
+            <span className={`auth-eyebrow${eyebrowClassName ? ` ${eyebrowClassName}` : ''}`}>
+              {eyebrow}
+            </span>
             <h2>{title}</h2>
             <p>{description}</p>
           </header>
