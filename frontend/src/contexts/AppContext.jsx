@@ -1,10 +1,16 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { mockItems, mockNotifications, mockRentals } from '../data/mockData';
 import { apiFetch, isDemoMode } from '../lib/api';
 
 const AppContext = createContext();
 
 const getStoredUser = () => localStorage.getItem('rentify_user') || sessionStorage.getItem('rentify_user');
+
+async function readApiResponse(response, fallback) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || data.detail || data.title || fallback);
+  return data;
+}
 
 const readLoginLog = () => {
   try {
@@ -65,7 +71,9 @@ export function AppProvider({ children }) {
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getStoredUser()));
   const [user, setUser] = useState(() => {
     const saved = getStoredUser();
-    return saved ? JSON.parse(saved) : null;
+    if (!saved) return null;
+    const storedUser = JSON.parse(saved);
+    return { ...storedUser, role: storedUser.role || 'Customer' };
   });
   const [favorites, setFavorites] = useState(readStoredFavorites);
   const [rentals, setRentals] = useState(() => [
@@ -73,6 +81,8 @@ export function AppProvider({ children }) {
     ...readStoredRentals(),
   ]);
   const [notifications, setNotifications] = useState(isDemoMode ? mockNotifications : []);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+  const [messageError, setMessageError] = useState('');
   const [items, setItems] = useState(mockItems);
   const [cart, setCart] = useState(readStoredCart);
   const [theme, setTheme] = useState(() => {
@@ -89,6 +99,62 @@ export function AppProvider({ children }) {
       .catch(() => setItems(mockItems));
   }, []);
 
+  const refreshUnreadMessageCount = useCallback(async () => {
+    if (!isLoggedIn || isDemoMode) {
+      setUnreadMessageCount(0);
+      setMessageError('');
+      return;
+    }
+
+    try {
+      const response = await apiFetch('/api/messages/unread-count');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to load unread messages.');
+      if (!Number.isInteger(data.unreadCount) || data.unreadCount < 0) {
+        throw new Error('The unread message count response is invalid.');
+      }
+      setUnreadMessageCount(data.unreadCount);
+      setMessageError('');
+    } catch (error) {
+      setMessageError(error.message || 'Unable to load unread messages.');
+      console.error('Unable to refresh unread message count:', error);
+    }
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (!isLoggedIn || isDemoMode) {
+      setUnreadMessageCount(0);
+      setMessageError('');
+      return undefined;
+    }
+
+    refreshUnreadMessageCount();
+    const timer = window.setInterval(refreshUnreadMessageCount, 5000);
+    const handleFocus = () => refreshUnreadMessageCount();
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isLoggedIn, user?.id, user?.role, refreshUnreadMessageCount]);
+
+  useEffect(() => {
+    if (!isLoggedIn || user?.role !== 'Owner' || isDemoMode) return undefined;
+
+    const sendHeartbeat = async () => {
+      try {
+        const response = await apiFetch('/api/messages/presence', { method: 'POST' });
+        await readApiResponse(response, 'Unable to update Owner presence.');
+      } catch (error) {
+        console.error('Unable to update Owner presence:', error);
+      }
+    };
+
+    sendHeartbeat();
+    const timer = window.setInterval(sendHeartbeat, 30000);
+    return () => window.clearInterval(timer);
+  }, [isLoggedIn, user?.id, user?.role]);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('rentify_theme', theme);
@@ -102,15 +168,47 @@ export function AppProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
-    setUser(data.user);
+    const data = await readApiResponse(response, 'Unable to sign in.');
+    const customer = { ...data.user, role: 'Customer' };
+    setUser(customer);
     setIsLoggedIn(true);
     localStorage.removeItem('rentify_user');
     sessionStorage.removeItem('rentify_user');
-    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(data.user));
+    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(customer));
     // Record last login time
-    upsertLoginLog(data.user.email, 'lastLogin', new Date().toISOString());
+    upsertLoginLog(customer.email, 'lastLogin', new Date().toISOString());
+  };
+
+  const loginOwner = async ({ email, password, remember = true }) => {
+    if (isDemoMode) throw new Error('Owner messaging requires the connected API. Set VITE_DEMO_MODE=false.');
+    const response = await apiFetch('/api/auth/owner/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await readApiResponse(response, 'Unable to sign in to the Owner account.');
+    const owner = {
+      id: data.ownerId,
+      name: data.fullName,
+      email: data.email,
+      role: 'Owner',
+    };
+    setUser(owner);
+    setIsLoggedIn(true);
+    localStorage.removeItem('rentify_user');
+    sessionStorage.removeItem('rentify_user');
+    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(owner));
+    upsertLoginLog(owner.email, 'lastLogin', new Date().toISOString());
+  };
+
+  const registerOwner = async ({ ownerId, email, password, bootstrapCode }) => {
+    if (isDemoMode) throw new Error('Owner account setup requires the connected API. Set VITE_DEMO_MODE=false.');
+    const response = await apiFetch('/api/auth/owner/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ownerId, email, password, bootstrapCode }),
+    });
+    return readApiResponse(response, 'Unable to initialize the Owner account.');
   };
 
   const updateUser = (updates) => {
@@ -131,12 +229,17 @@ export function AppProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password }),
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
+    const data = await readApiResponse(response, 'Unable to create your account.');
     return data.user;
   };
 
   const logout = () => {
+    if (isLoggedIn && !isDemoMode) {
+      apiFetch('/api/auth/logout', { method: 'POST' })
+        .then(response => readApiResponse(response, 'Unable to end the account session.'))
+        .catch(error => console.error('Unable to end the account session:', error));
+    }
+
     // Record last logout time before clearing user
     if (user?.email) {
       upsertLoginLog(user.email, 'lastLogout', new Date().toISOString());
@@ -236,7 +339,8 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, register, logout, items,
+      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, loginOwner, registerOwner, register, logout, items,
+      unreadMessageCount, messageError, refreshUnreadMessageCount,
       favorites, toggleFavorite, isFavorited,
       rentals, addRental, updateRental, notifications, addNotification, deleteNotification,
       markNotificationRead, markAllNotificationsRead, clearNotifications,

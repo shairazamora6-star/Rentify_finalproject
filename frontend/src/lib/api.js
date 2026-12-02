@@ -125,5 +125,22 @@ async function mockApiFetch(url, options = {}) {
 }
 
 export function apiFetch(url, options) {
-  return isDemoMode ? mockApiFetch(url, options) : fetch(url, options)
+  if (isDemoMode) return mockApiFetch(url, options)
+
+  const requestOptions = { ...options, credentials: options?.credentials || 'same-origin' }
+  const method = (requestOptions.method || 'GET').toUpperCase()
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method) || new URL(url, window.location.origin).pathname === '/api/auth/csrf') {
+    return fetch(url, requestOptions)
+  }
+
+  return fetch('/api/auth/csrf', { credentials: 'same-origin' })
+    .then(async response => {
+      const data = await response.json()
+      if (!response.ok || !data.token) {
+        throw new Error(data.error || 'Unable to validate this request. Please try again.')
+      }
+      const headers = new Headers(requestOptions.headers)
+      headers.set('X-CSRF-TOKEN', data.token)
+      return fetch(url, { ...requestOptions, headers })
+    })
 }

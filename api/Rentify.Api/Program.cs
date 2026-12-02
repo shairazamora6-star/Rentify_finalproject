@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 using Rentify.Api.Data;
 using Rentify.Api.Data.Entities;
@@ -18,7 +19,14 @@ builder.Services.AddDbContext<RentifyDbContext>((services, options) =>
         sql.MigrationsHistoryTable("__EFMigrationsHistory", "rentify_api"));
 });
 builder.Services.AddScoped<IPasswordHasher<LegacyUser>, PasswordHasher<LegacyUser>>();
+builder.Services.AddScoped<IPasswordHasher<LegacyAdminUser>, PasswordHasher<LegacyAdminUser>>();
 builder.Services.AddScoped<RentalService>();
+builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddSingleton<IMessageAttachmentStore, LocalMessageAttachmentStore>();
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 6 * 1024 * 1024;
+});
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
@@ -57,6 +65,7 @@ app.UseAuthorization();
 app.MapCatalogEndpoints();
 app.MapAuthEndpoints();
 app.MapRentalEndpoints();
+app.MapMessageEndpoints();
 
 app.Run();
 

@@ -1,30 +1,35 @@
 {
   "format": 1,
   "restore": {
-    "c:\\Users\\Xander\\Rentify_finalproject\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj": {}
+    "C:\\Users\\LENOVO\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj": {}
   },
   "projects": {
-    "c:\\Users\\Xander\\Rentify_finalproject\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj": {
+    "C:\\Users\\LENOVO\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\Users\\Xander\\Rentify_finalproject\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj",
+        "projectUniqueName": "C:\\Users\\LENOVO\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj",
         "projectName": "Rentify.Api",
-        "projectPath": "c:\\Users\\Xander\\Rentify_finalproject\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj",
-        "packagesPath": "C:\\Users\\Xander\\.nuget\\packages\\",
-        "outputPath": "c:\\Users\\Xander\\Rentify_finalproject\\Rentify_finalproject\\api\\Rentify.Api\\obj\\",
+        "projectPath": "C:\\Users\\LENOVO\\Rentify_finalproject\\api\\Rentify.Api\\Rentify.Api.csproj",
+        "packagesPath": "C:\\Users\\LENOVO\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\LENOVO\\Rentify_finalproject\\api\\Rentify.Api\\obj\\",
         "projectStyle": "PackageReference",
+        "fallbackFolders": [
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+        ],
         "configFilePaths": [
-          "C:\\Users\\Xander\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\LENOVO\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
           "net10.0": {
-            "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {}
           }
@@ -39,11 +44,10 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "11.0.100"
+        "SdkAnalysisLevel": "10.0.200"
       },
       "frameworks": {
         "net10.0": {
-          "framework": "net10.0",
           "targetAlias": "net10.0",
           "dependencies": {
             "Microsoft.EntityFrameworkCore.Design": {
@@ -80,7 +84,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.100/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.202/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.AspNetCore": "(,10.0.32767]",
             "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

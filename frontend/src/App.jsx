@@ -1,6 +1,6 @@
-import { useState, useEffect, Suspense, lazy } from 'react'
+import { useState, useEffect, useRef, Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { Bell, User, ShoppingCart, X, Trash2, ArrowRight, Moon, Sun, ChevronDown } from 'lucide-react'
+import { Bell, User, ShoppingCart, MessageCircle, X, Trash2, ArrowRight, Moon, Sun, ChevronDown } from 'lucide-react'
 import { useApp } from './contexts/AppContext'
 import BottomNav from './components/BottomNav'
 import RentifyLogo from './components/RentifyLogo'
@@ -55,19 +55,43 @@ const DownloadData = lazy(() => import('./pages/customerpages/DownloadData'))
 const SubmitRequest = lazy(() => import('./pages/customerpages/SubmitRequest'))
 const LegalPage = lazy(() => import('./pages/customerpages/LegalPage'))
 const AuthPage = lazy(() => import('./pages/customerpages/AuthPage'))
+const OwnerAuthPage = lazy(() => import('./pages/customerpages/OwnerAuthPage'))
 const ForgotPassword = lazy(() => import('./pages/customerpages/ForgotPassword'))
 const ResetPassword = lazy(() => import('./pages/customerpages/ResetPassword'))
 const AdminProfileLazy = lazy(() => import('./pages/adminpages/AdminProfile'))
 
-const PUBLIC_ROUTES = ['/', '/login', '/register', '/forgot-password', '/reset-password', '/landing']
+const PUBLIC_ROUTES = ['/', '/login', '/register', '/owner/login', '/forgot-password', '/reset-password', '/landing']
 
 function GetLayout({ children }) {
-  const { isLoggedIn, user, cart, removeFromCart, theme, toggleTheme } = useApp()
+  const { isLoggedIn, cart, removeFromCart, logout, unreadMessageCount, theme, toggleTheme } = useApp()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [cartOpen, setCartOpen] = useState(false)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const profileMenuRef = useRef(null)
   const cartCount = cart.length
   const cartSubtotal = cart.reduce((sum, c) => sum + (c.price || 0), 0)
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined
+
+    const handlePointerDown = event => {
+      if (!profileMenuRef.current?.contains(event.target)) setProfileMenuOpen(false)
+    }
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false)
+        profileMenuRef.current?.querySelector('button')?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [profileMenuOpen])
 
   const goCheckout = () => { setCartOpen(false); navigate('/search') }
   const goReserve = () => { setCartOpen(false); navigate('/checkout') }
@@ -92,18 +116,51 @@ function GetLayout({ children }) {
                 <ShoppingCart size={18} />
                 {cartCount > 0 && <span className="app-topbar-cart-badge">{cartCount}</span>}
               </button>
+              <Link
+                className="app-topbar-icon app-topbar-message"
+                to="/messages"
+                aria-label={`Messages${unreadMessageCount > 0 ? `, ${unreadMessageCount} unread` : ''}`}
+              >
+                <MessageCircle size={18} />
+                {unreadMessageCount > 0 && (
+                  <span className="app-topbar-cart-badge" aria-hidden="true">
+                    {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+                  </span>
+                )}
+              </Link>
               <Link className="app-topbar-icon" to="/notifications" aria-label="Notifications">
                 <Bell size={18} />
               </Link>
-              <Link className="app-topbar-user-profile" to="/profile" aria-label="Profile">
-                {user?.profileImage ? (
-                  <img className="app-topbar-avatar" src={user.profileImage} alt="" />
-                ) : (
-                  <User size={18} />
+              <div className="app-topbar-profile-wrap" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  className="app-topbar-user-profile"
+                  aria-label="Profile menu"
+                  aria-haspopup="menu"
+                  aria-expanded={profileMenuOpen}
+                  onClick={() => setProfileMenuOpen(open => !open)}
+                >
+                  <User size={18} aria-hidden="true" />
+                  <ChevronDown size={13} className="app-topbar-profile-chevron" aria-hidden="true" />
+                </button>
+                {profileMenuOpen && (
+                  <div className="app-topbar-profile-menu" role="menu" aria-label="Profile options">
+                    <Link to="/profile" role="menuitem" onClick={() => setProfileMenuOpen(false)}>Profile</Link>
+                    <Link to="/account-settings" role="menuitem" onClick={() => setProfileMenuOpen(false)}>Account settings</Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false)
+                        logout()
+                        navigate('/')
+                      }}
+                    >
+                      Log out
+                    </button>
+                  </div>
                 )}
-                <span className="app-topbar-username">{user?.name}</span>
-                <ChevronDown size={13} className="app-topbar-profile-chevron" />
-              </Link>
+              </div>
               <button className="app-topbar-icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
                 {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
               </button>
@@ -175,7 +232,7 @@ function GetLayout({ children }) {
 }
 
 export default function App() {
-  const { isLoggedIn } = useApp()
+  const { isLoggedIn, user } = useApp()
   const [appLoaded, setAppLoaded] = useState(false)
 
   useEffect(() => {
@@ -188,68 +245,76 @@ export default function App() {
   }
 
   return (
-    <Routes>
-      <Route path="/login" element={isLoggedIn ? <Navigate to="/home" replace /> : <AuthPage />} />
-      <Route path="/register" element={isLoggedIn ? <Navigate to="/home" replace /> : <AuthPage />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/landing" element={isLoggedIn ? <Navigate to="/home" replace /> : <Landing />} />
-      <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <Landing />} />
-      <Route path="/home" element={isLoggedIn ? <GetLayout><Home /></GetLayout> : <Navigate to="/" replace />} />
-      <Route path="/dashboard" element={isLoggedIn ? <Navigate to="/home" replace /> : <Navigate to="/" replace />} />
-      <Route path="/search" element={<GetLayout><Search /></GetLayout>} />
-      <Route path="/item/:id" element={<GetLayout><ItemDetails /></GetLayout>} />
-      <Route path="/reserve/:id" element={isLoggedIn ? <GetLayout><Reserve /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/checkout" element={isLoggedIn ? <GetLayout><Checkout /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/booking-confirmation/:id" element={isLoggedIn ? <GetLayout><BookingConfirmation /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/my-rentals" element={isLoggedIn ? <GetLayout><MyRentals /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/messages" element={isLoggedIn ? <GetLayout><Messages /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/notifications" element={isLoggedIn ? <GetLayout><Notifications /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/profile" element={isLoggedIn ? <GetLayout><Profile /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/favorites" element={isLoggedIn ? <GetLayout><Favorites /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/account-settings" element={isLoggedIn ? <GetLayout><AccountSettings /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/privacy-settings" element={isLoggedIn ? <GetLayout><PrivacySettings /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/data-permissions" element={isLoggedIn ? <GetLayout><DataPermissions /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/activity-status" element={isLoggedIn ? <GetLayout><ActivityStatus /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/notifications-settings" element={isLoggedIn ? <GetLayout><NotificationPrefs /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/personal-info" element={isLoggedIn ? <GetLayout><PersonalInfo /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/help-support" element={isLoggedIn ? <GetLayout><HelpSupport /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/extend-rental/:id" element={isLoggedIn ? <GetLayout><ExtendRental /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/extend-rental-pending/:id" element={isLoggedIn ? <GetLayout><ExtendRentalPending /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/return-review/:id" element={isLoggedIn ? <GetLayout><ReturnReview /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/change-password" element={isLoggedIn ? <GetLayout><ChangePassword /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/2fa" element={isLoggedIn ? <GetLayout><TwoFactorAuth /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/login-activity" element={isLoggedIn ? <GetLayout><LoginActivity /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/connected-apps" element={isLoggedIn ? <GetLayout><ConnectedApps /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/delete-account" element={isLoggedIn ? <GetLayout><DeleteAccount /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/delete-account-success" element={isLoggedIn ? <GetLayout><DeleteAccountSuccess /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/delete-account-request" element={isLoggedIn ? <Navigate to="/delete-account" replace /> : <Navigate to="/login" replace />} />
-      <Route path="/download-data" element={isLoggedIn ? <GetLayout><DownloadData /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/submit-request" element={isLoggedIn ? <GetLayout><SubmitRequest /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/privacy-policy" element={isLoggedIn ? <GetLayout><LegalPage type="privacy-policy" /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/terms-of-service" element={isLoggedIn ? <GetLayout><LegalPage type="terms-of-service" /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/cookie-policy" element={isLoggedIn ? <GetLayout><LegalPage type="cookie-policy" /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/dpa" element={isLoggedIn ? <GetLayout><LegalPage type="dpa" /></GetLayout> : <Navigate to="/login" replace />} />
-      <Route path="/admin/login" element={<AdminLogin />} />
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminOverview />} />
-        <Route path="rental-requests" element={<AdminRentalRequests />} />
-        <Route path="active-tracking" element={<ActiveTracking />} />
-        <Route path="listings" element={<Rentals />} />
-        <Route path="listings/new" element={<AdminStub title="Add New Item" />} />
-        <Route path="categories" element={<CategoriesSearch />} />
-        <Route path="customers" element={<Customers />} />
-        <Route path="earnings" element={<AdminEarnings />} />
-        <Route path="analytics" element={<Reports />} />
-        <Route path="reviews" element={<AdminReviews />} />
-        <Route path="notifications" element={<AdminNotifications />} />
-        <Route path="bookings" element={<Bookings />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="complaints" element={<Complaints />} />
-        <Route path="profile" element={<AdminProfileLazy />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<div className="page-loader" />}>
+      <Routes>
+        <Route path="/login" element={isLoggedIn ? <Navigate to="/home" replace /> : <AuthPage />} />
+        <Route path="/register" element={isLoggedIn ? <Navigate to="/home" replace /> : <AuthPage />} />
+        <Route
+          path="/owner/login"
+          element={isLoggedIn
+            ? <Navigate to={user?.role === 'Owner' ? '/messages' : '/home'} replace />
+            : <OwnerAuthPage />}
+        />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/landing" element={isLoggedIn ? <Navigate to="/home" replace /> : <Landing />} />
+        <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <Landing />} />
+        <Route path="/home" element={isLoggedIn ? <GetLayout><Home /></GetLayout> : <Navigate to="/" replace />} />
+        <Route path="/dashboard" element={isLoggedIn ? <Navigate to="/home" replace /> : <Navigate to="/" replace />} />
+        <Route path="/search" element={<GetLayout><Search /></GetLayout>} />
+        <Route path="/item/:id" element={<GetLayout><ItemDetails /></GetLayout>} />
+        <Route path="/reserve/:id" element={isLoggedIn ? <GetLayout><Reserve /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/checkout" element={isLoggedIn ? <GetLayout><Checkout /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/booking-confirmation/:id" element={isLoggedIn ? <GetLayout><BookingConfirmation /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/my-rentals" element={isLoggedIn ? <GetLayout><MyRentals /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/messages" element={isLoggedIn ? <GetLayout><Messages /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/notifications" element={isLoggedIn ? <GetLayout><Notifications /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/profile" element={isLoggedIn ? <GetLayout><Profile /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/favorites" element={isLoggedIn ? <GetLayout><Favorites /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/account-settings" element={isLoggedIn ? <GetLayout><AccountSettings /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/privacy-settings" element={isLoggedIn ? <GetLayout><PrivacySettings /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/data-permissions" element={isLoggedIn ? <GetLayout><DataPermissions /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/activity-status" element={isLoggedIn ? <GetLayout><ActivityStatus /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/notifications-settings" element={isLoggedIn ? <GetLayout><NotificationPrefs /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/personal-info" element={isLoggedIn ? <GetLayout><PersonalInfo /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/help-support" element={isLoggedIn ? <GetLayout><HelpSupport /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/extend-rental/:id" element={isLoggedIn ? <GetLayout><ExtendRental /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/extend-rental-pending/:id" element={isLoggedIn ? <GetLayout><ExtendRentalPending /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/return-review/:id" element={isLoggedIn ? <GetLayout><ReturnReview /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/change-password" element={isLoggedIn ? <GetLayout><ChangePassword /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/2fa" element={isLoggedIn ? <GetLayout><TwoFactorAuth /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/login-activity" element={isLoggedIn ? <GetLayout><LoginActivity /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/connected-apps" element={isLoggedIn ? <GetLayout><ConnectedApps /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/delete-account" element={isLoggedIn ? <GetLayout><DeleteAccount /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/delete-account-success" element={isLoggedIn ? <GetLayout><DeleteAccountSuccess /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/delete-account-request" element={isLoggedIn ? <Navigate to="/delete-account" replace /> : <Navigate to="/login" replace />} />
+        <Route path="/download-data" element={isLoggedIn ? <GetLayout><DownloadData /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/submit-request" element={isLoggedIn ? <GetLayout><SubmitRequest /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/privacy-policy" element={isLoggedIn ? <GetLayout><LegalPage type="privacy-policy" /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/terms-of-service" element={isLoggedIn ? <GetLayout><LegalPage type="terms-of-service" /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/cookie-policy" element={isLoggedIn ? <GetLayout><LegalPage type="cookie-policy" /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/dpa" element={isLoggedIn ? <GetLayout><LegalPage type="dpa" /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminOverview />} />
+          <Route path="rental-requests" element={<AdminRentalRequests />} />
+          <Route path="active-tracking" element={<ActiveTracking />} />
+          <Route path="listings" element={<Rentals />} />
+          <Route path="listings/new" element={<AdminStub title="Add New Item" />} />
+          <Route path="categories" element={<CategoriesSearch />} />
+          <Route path="customers" element={<Customers />} />
+          <Route path="earnings" element={<AdminEarnings />} />
+          <Route path="analytics" element={<Reports />} />
+          <Route path="reviews" element={<AdminReviews />} />
+          <Route path="notifications" element={<AdminNotifications />} />
+          <Route path="bookings" element={<Bookings />} />
+          <Route path="reports" element={<Reports />} />
+          <Route path="complaints" element={<Complaints />} />
+          <Route path="profile" element={<AdminProfileLazy />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }

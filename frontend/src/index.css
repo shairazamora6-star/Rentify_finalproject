@@ -246,13 +246,23 @@ img { display: block; max-width: 100%; }
 .app-topbar-links a:hover { color: var(--primary); background: var(--content-bg); }
 .app-topbar-links a.active { color: #FFFFFF; background: var(--primary); }
 .app-topbar-user { display: flex; align-items: center; justify-content: flex-end; gap: 9px; flex-shrink: 0; }
-.app-topbar-user-profile { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 3px 8px 3px 4px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); transition: border-color .15s, background .15s; }
+.app-topbar-profile-wrap { position: relative; display: flex; align-items: center; }
+.app-topbar-user .app-topbar-user-profile { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 52px; min-height: 34px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--navy); background: var(--surface); transition: border-color .15s, background .15s; }
 .app-topbar-user-profile:hover { border-color: var(--primary); background: var(--content-bg); }
-.app-topbar-username { color: var(--secondary-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.app-topbar-user-profile:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.app-topbar-profile-chevron { flex: 0 0 auto; }
+.app-topbar-profile-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 100; width: 184px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-md); }
+.app-topbar-profile-menu a,
+.app-topbar-profile-menu button { width: 100%; min-height: 36px; display: flex; align-items: center; padding: 8px 10px; border-radius: 8px; color: var(--ink-2); background: transparent; text-align: left; font-size: 13px; font-weight: 600; }
+.app-topbar-profile-menu a:hover,
+.app-topbar-profile-menu button:hover { color: var(--navy); background: var(--content-bg); }
+.app-topbar-profile-menu a:focus-visible,
+.app-topbar-profile-menu button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .app-topbar-icon { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 9px; color: var(--navy); background: transparent; transition: color .15s, border-color .15s, background .15s; }
 .app-topbar-icon:hover { color: var(--primary); border-color: var(--border); background: var(--content-bg); }
 .app-topbar-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .app-topbar-cart { position: relative; }
+.app-topbar-message { position: relative; }
 .app-topbar-cart-badge {
   position: absolute; top: -7px; right: -7px;
   min-width: 18px; height: 18px; padding: 0 4px;
@@ -359,11 +369,9 @@ img { display: block; max-width: 100%; }
   .app-topbar { min-height: 54px; padding: 0 16px; }
   .app-topbar-brand { font-size: 17px; }
   .app-topbar-brand-mark { width: 29px; height: 29px; }
-  .app-topbar-user button { padding: 7px 9px; font-size: 10px; }
+  .app-topbar-user > button { padding: 7px 9px; font-size: 10px; }
   .app-topbar-icon { width: 32px; height: 32px; }
-  .app-topbar-user-profile { min-height: 32px; padding: 3px 9px 3px 5px; }
-  .app-topbar-username,
-  .app-topbar-profile-chevron { display: none; }
+  .app-topbar-user .app-topbar-user-profile { min-width: 48px; min-height: 32px; padding: 0 7px; }
   .rental-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
 }
 @media (min-width: 760px) {
@@ -506,10 +514,14 @@ h3 { font-size: 17px; font-weight: 600; }
 [data-theme="dark"] .app-topbar-links a.active { background: var(--primary); color: #FFFFFF; }
 [data-theme="dark"] .app-topbar-icon,
 [data-theme="dark"] .app-topbar-user-profile,
+[data-theme="dark"] .app-topbar-profile-menu,
 [data-theme="dark"] .cart-drawer-close { background: var(--surface-1); border-color: var(--border); color: var(--ink-2); }
+[data-theme="dark"] .app-topbar-profile-menu a,
+[data-theme="dark"] .app-topbar-profile-menu button { color: var(--ink-2); }
+[data-theme="dark"] .app-topbar-profile-menu a:hover,
+[data-theme="dark"] .app-topbar-profile-menu button:hover { color: var(--ink-1); background: var(--surface-2); }
 [data-theme="dark"] .app-topbar-icon:hover,
 [data-theme="dark"] .app-topbar-user-profile:hover { background: var(--surface-2); border-color: var(--border); color: var(--highlight); }
-[data-theme="dark"] .app-topbar-username { color: var(--ink-2); }
 [data-theme="dark"] .app-topbar-cart-badge { border-color: var(--surface); }
 [data-theme="dark"] .btn-outline,
 [data-theme="dark"] .input-field,

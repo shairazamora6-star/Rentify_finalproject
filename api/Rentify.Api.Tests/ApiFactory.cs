@@ -12,6 +12,8 @@ namespace Rentify.Api.Tests;
 public sealed class ApiFactory : WebApplicationFactory<global::Program>
 {
     private readonly string databaseName = $"RentifyTests-{Guid.NewGuid():N}";
+    private readonly string attachmentDirectory =
+        Path.Combine(AppContext.BaseDirectory, "test-attachments", Guid.NewGuid().ToString("N"));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -20,7 +22,10 @@ public sealed class ApiFactory : WebApplicationFactory<global::Program>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Rentify"] =
-                    "Server=(local);Database=RentifyDB;Trusted_Connection=True;TrustServerCertificate=True"
+                    "Server=(local);Database=RentifyDB;Trusted_Connection=True;TrustServerCertificate=True",
+                ["Messaging:CanonicalOwnerId"] = "12",
+                ["OwnerBootstrap:Codes:12"] = "test-owner-bootstrap-random-code-32",
+                ["Messaging:AttachmentDirectory"] = attachmentDirectory
             }));
         builder.ConfigureServices(services =>
         {
@@ -38,5 +43,14 @@ public sealed class ApiFactory : WebApplicationFactory<global::Program>
         await context.Database.EnsureCreatedAsync();
         seed(context);
         await context.SaveChangesAsync();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(attachmentDirectory))
+        {
+            Directory.Delete(attachmentDirectory, recursive: true);
+        }
     }
 }
