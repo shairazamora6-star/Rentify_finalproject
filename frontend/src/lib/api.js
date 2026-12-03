@@ -1,7 +1,12 @@
 import { mockItems } from '../data/mockData'
+import { resolveApiConfig } from './apiConfig'
 
-export const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true'
-  || (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== 'false')
+const appConfig = resolveApiConfig({
+  VITE_API_BASE_URL: import.meta.env?.VITE_API_BASE_URL,
+  VITE_DEMO_MODE: import.meta.env?.VITE_DEMO_MODE,
+})
+export const API_BASE_URL = appConfig.apiBaseUrl
+export const isDemoMode = appConfig.demoMode
 
 const demoUsersKey = 'rentify_demo_users'
 const jsonResponse = (data, status = 200) => ({
@@ -118,29 +123,55 @@ async function mockApiFetch(url, options = {}) {
   }
 
   if (requestUrl.pathname === '/api/rentals' && method === 'POST') {
-    return jsonResponse({ id: Date.now(), status: 'upcoming' }, 201)
+    const rentals = (Array.isArray(body.items) ? body.items : []).map((item, index) => ({
+      id: Date.now() + index,
+      itemId: item.itemId,
+      startDate: item.startDate,
+      endDate: item.endDate,
+      status: 'submitted',
+      paymentMethod: body.paymentMethod,
+      total: 0,
+    }))
+    return jsonResponse({ rentals }, 201)
   }
 
   return jsonResponse({ error: 'This action is not available in frontend demo mode.' }, 501)
 }
 
-export function apiFetch(url, options) {
+function resolveApiUrl(path) {
+  return /^https?:\/\//i.test(path)
+    ? path
+    : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+async function getAntiforgeryToken() {
+  const response = await fetch(`${API_BASE_URL}/api/auth/csrf`, {
+    credentials: 'include',
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok || typeof data.token !== 'string' || !data.token) {
+    throw new Error(data.error || data.message || 'Unable to prepare a secure API request.')
+  }
+  return data.token
+}
+
+export async function apiFetch(url, options = {}) {
   if (isDemoMode) return mockApiFetch(url, options)
 
-  const requestOptions = { ...options, credentials: options?.credentials || 'same-origin' }
-  const method = (requestOptions.method || 'GET').toUpperCase()
-  if (['GET', 'HEAD', 'OPTIONS'].includes(method) || new URL(url, window.location.origin).pathname === '/api/auth/csrf') {
-    return fetch(url, requestOptions)
+  const method = (options.method || 'GET').toUpperCase()
+  const headers = new Headers(options.headers || {})
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)
+      && !headers.has('X-CSRF-TOKEN')) {
+    headers.set('X-CSRF-TOKEN', await getAntiforgeryToken())
   }
 
-  return fetch('/api/auth/csrf', { credentials: 'same-origin' })
-    .then(async response => {
-      const data = await response.json()
-      if (!response.ok || !data.token) {
-        throw new Error(data.error || 'Unable to validate this request. Please try again.')
-      }
-      const headers = new Headers(requestOptions.headers)
-      headers.set('X-CSRF-TOKEN', data.token)
-      return fetch(url, { ...requestOptions, headers })
-    })
+  return fetch(resolveApiUrl(url), {
+    ...options,
+    method,
+    headers,
+    credentials: options.credentials || 'include',
+  })
 }

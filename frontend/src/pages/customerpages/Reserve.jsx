@@ -3,7 +3,9 @@ import { ChevronLeft, CalendarDays, Smartphone, Wallet, Truck } from 'lucide-rea
 import { useParams, useNavigate } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, isDemoMode } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { buildRentalRequest } from '../../lib/rentalRequest';
 
 // ── Shared payment logic (used by Reserve and multi-item Checkout) ──
 export const PAYMENT_METHODS = [
@@ -161,7 +163,8 @@ export default function Reserve() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { items, user, addRental } = useApp();
-  const item = items.find(i => i.id === parseInt(id)) || mockItems.find(i => i.id === parseInt(id));
+  const item = items.find(i => i.id === parseInt(id))
+    || (isDemoMode ? mockItems.find(i => i.id === parseInt(id)) : undefined);
   const [step, setStep] = useState(1);
   const [dates, setDates] = useState({ start: null, end: null });
   const [agreed, setAgreed] = useState(false);
@@ -229,26 +232,27 @@ export default function Reserve() {
       const response = await apiFetch('/api/rentals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: user.id,
-          itemId: item.id,
-          startDate: dates.start,
-          endDate: dates.end,
-          total: paymentDetails.total,
-        }),
+        body: JSON.stringify(buildRentalRequest(paymentMethod, [item], dates.start, dates.end)),
       });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Unable to save this reservation.'));
+      }
+
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to save this reservation.');
+      const booking = Array.isArray(result.rentals) ? result.rentals[0] : null;
+      if (!booking) throw new Error('The server returned no reservation.');
+
       addRental({
-        id: result.id,
+        id: booking.id,
         item,
+        itemId: booking.itemId,
         startDate: dates.start,
         endDate: dates.end,
-        total: paymentDetails.total,
-        status: 'upcoming',
+        total: booking.total,
+        status: booking.status,
       });
       navigate(`/booking-confirmation/${id}`, {
-        state: { total: paymentDetails.total, startDate: dates.start, endDate: dates.end, bookingId: result.id },
+        state: { total: booking.total, startDate: dates.start, endDate: dates.end, bookingId: booking.id },
       });
     } catch (error) {
       setBookingError(error.message || 'Unable to save this reservation. Please try again.');

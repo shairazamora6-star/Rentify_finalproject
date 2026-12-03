@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, CalendarDays, Smartphone, Wallet, Truck, Trash2, ArrowRight } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { apiFetch } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { buildRentalRequest } from '../../lib/rentalRequest';
 import {
   PAYMENT_METHODS,
   getPaymentDetailsForSubtotal,
@@ -34,53 +36,42 @@ export default function Checkout() {
     setProcessing(true);
     setBookingError('');
     try {
-      const bookingIds = [];
-      for (const c of cart) {
-        const total = (c.price || 0) * days;
-        const line = getPaymentDetailsForSubtotal(paymentMethod, total);
-        let bookingId;
-        try {
-          const res = await apiFetch('/api/rentals', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              itemId: c.id,
-              startDate: dates.start,
-              endDate: dates.end,
-              paymentMethod,
-              serviceFee: line.serviceFee,
-              damageInsurance: line.damageInsurance,
-              total: line.total,
-            }),
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.error || 'Reservation failed.');
-          }
-          const data = await res.json();
-          bookingId = data.id;
-        } catch (err) {
-          // Demo mode: keep the booking even if the backend is unreachable.
-          bookingId = Date.now();
-        }
-        bookingIds.push(bookingId);
+      const response = await apiFetch('/api/rentals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildRentalRequest(paymentMethod, cart, dates.start, dates.end)),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Reservation failed.'));
+      }
+
+      const data = await response.json();
+      if (!Array.isArray(data.rentals) || data.rentals.length !== cart.length) {
+        throw new Error('The server returned an incomplete reservation. Your cart has been kept.');
+      }
+
+      data.rentals.forEach(booking => {
+        const item = cart.find(cartItem => cartItem.id === booking.itemId);
         addRental({
-          id: bookingId,
-          item: c,
+          id: booking.id,
+          item,
+          itemId: booking.itemId,
           startDate: dates.start,
           endDate: dates.end,
-          total: line.total,
-          status: 'upcoming',
+          total: booking.total,
+          status: booking.status,
         });
-      }
+      });
+
       cart.forEach(c => removeFromCart(c.id));
       const first = cart[0];
+      const total = data.rentals.reduce((sum, booking) => sum + booking.total, 0);
       navigate(`/booking-confirmation/${first.id}`, {
         state: {
-          total: paymentDetails.total,
+          total,
           startDate: dates.start,
           endDate: dates.end,
-          bookingId: bookingIds[0],
+          bookingId: data.rentals[0].id,
           itemCount: cart.length,
         },
       });

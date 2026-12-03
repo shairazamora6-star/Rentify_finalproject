@@ -1,146 +1,76 @@
-
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import './Customers.css'
-import {
-  Users,
-  UserCheck,
-  UserX,
-  Search,
-  Eye,
-} from 'lucide-react'
+import { Users, UserCheck, UserX, Search, Eye, RefreshCw } from 'lucide-react'
+import { apiFetch } from '../lib/api'
 
-const formatDate = (isoString) => {
-  if (!isoString) return '—';
+function formatDate(isoString) {
+  if (!isoString) return '—'
   try {
-    const date = new Date(isoString);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-           ', ' + date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  } catch {
-    return '—';
-  }
-};
-
-export default function Customers() {
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCustomer, setSelectedCustomer] = useState(null)
-  const [statusFilter, setStatusFilter] = useState('All')
-  const [loginLog, setLoginLog] = useState(() => {
-    try {
-      const saved = localStorage.getItem('rentify_login_log');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('rentify_login_log');
-      setLoginLog(saved ? JSON.parse(saved) : []);
-    } catch {
-      setLoginLog([]);
-    }
-  }, []);
-
-  const getLoginEntry = (email) => {
-    return loginLog.find(entry => entry.email === email) || {};
-  };
-
-const toggleCustomerStatus = (customerId) => {
-  setCustomers((prevCustomers) =>
-    prevCustomers.map((customer) =>
-      customer.id === customerId
-        ? {
-            ...customer,
-            status: customer.status === 'Active' ? 'Inactive' : 'Active',
-          }
-        : customer
-    )
-  )
-
-  setSelectedCustomer((prevCustomer) =>
-    prevCustomer
-      ? {
-          ...prevCustomer,
-          status: prevCustomer.status === 'Active' ? 'Inactive' : 'Active',
-        }
-      : null
-  )
+    return new Date(isoString).toLocaleDateString('en-PH', {
+      month: 'short', day: 'numeric', year: 'numeric'
+    })
+  } catch { return '—' }
 }
 
+export default function Customers() {
+  const [customers, setCustomers]           = useState([])
+  const [loading, setLoading]               = useState(true)
+  const [error, setError]                   = useState('')
+  const [searchTerm, setSearchTerm]         = useState('')
+  const [statusFilter, setStatusFilter]     = useState('All')
+  const [selectedCustomer, setSelectedCustomer] = useState(null)
+  const [toggling, setToggling]             = useState(null)
 
-  const [customers, setCustomers] = useState(() => {
-  const savedCustomers = localStorage.getItem('rentify_customers')
+  const fetchCustomers = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await apiFetch('/api/admin/customers')
+      if (!res.ok) throw new Error('Failed to load customers')
+      setCustomers(await res.json())
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-  if (savedCustomers) {
-    return JSON.parse(savedCustomers)
+  useEffect(() => { fetchCustomers() }, [fetchCustomers])
+
+  async function toggleStatus(customer) {
+    setToggling(customer.id)
+    const newStatus = customer.status === 'active' ? 'inactive' : 'active'
+    try {
+      const csrf = await apiFetch('/api/auth/csrf')
+      const { token } = await csrf.json()
+      const res = await apiFetch(`/api/admin/customers/${customer.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+        body: JSON.stringify({ status: newStatus }),
+      })
+      if (!res.ok) throw new Error('Update failed')
+      const updated = await res.json()
+      setCustomers(prev => prev.map(c => c.id === customer.id ? updated : c))
+      setSelectedCustomer(prev => prev?.id === customer.id ? updated : prev)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setToggling(null)
+    }
   }
 
+  const filtered = customers.filter(c => {
+    const q = searchTerm.toLowerCase()
+    const matchSearch = !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q)
+    const matchStatus = statusFilter === 'All' ||
+      c.status.toLowerCase() === statusFilter.toLowerCase()
+    return matchSearch && matchStatus
+  })
 
-  return [
-    {
-      id: 1,
-      name: 'John Smith',
-      email: 'johnsmith@email.com',
-      phone: '+63 912 345 6789',
-      joined: 'Nov 10, 2026',
-      status: 'Active',
-    },
-    {
-      id: 2,
-      name: 'Maria Santos',
-      email: 'mariasantos@email.com',
-      phone: '+63 923 456 7890',
-      joined: 'Nov 12, 2026',
-      status: 'Active',
-    },
-    {
-      id: 3,
-      name: 'Alex Cruz',
-      email: 'alexcruz@email.com',
-      phone: '+63 934 567 8901',
-      joined: 'Nov 15, 2026',
-      status: 'Inactive',
-    },
-    {
-      id: 4,
-      name: 'Sofia Reyes',
-      email: 'sofia.reyes@email.com',
-      phone: '+63 945 678 9012',
-      joined: 'Nov 18, 2026',
-      status: 'Active',
-    },
-    {
-      id: 5,
-      name: 'Daniel Garcia',
-      email: 'daniel.garcia@email.com',
-      phone: '+63 956 789 0123',
-      joined: 'Nov 20, 2026',
-      status: 'Active',
-    },
-  ]
-})
-useEffect(() => {
-  localStorage.setItem('rentify_customers', JSON.stringify(customers))
-}, [customers])
-  const filteredCustomers = customers.filter((customer) => {
-  const matchesSearch =
-    customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    customer.email.toLowerCase().includes(searchTerm.toLowerCase())
-
-  const matchesStatus =
-    statusFilter === 'All' || customer.status === statusFilter
-
-  return matchesSearch && matchesStatus
-})
-
-  const activeCount = customers.filter(
-    (customer) => customer.status === 'Active'
-  ).length
-
-  const inactiveCount = customers.filter(
-    (customer) => customer.status === 'Inactive'
-  ).length
+  const activeCount   = customers.filter(c => c.status === 'active').length
+  const inactiveCount = customers.filter(c => c.status === 'inactive').length
 
   return (
     <div className="cu-page">
@@ -149,37 +79,24 @@ useEffect(() => {
           <h1>Customers</h1>
           <p>View and manage customers registered on Rentify.</p>
         </div>
+        <button onClick={fetchCustomers} className="cu-refresh-btn">
+          <RefreshCw size={14} /> Refresh
+        </button>
       </div>
 
+      {/* Summary */}
       <div className="cu-summary">
         <div className="cu-summary-card">
-          <div className="cu-summary-icon total">
-            <Users size={20} />
-          </div>
-          <div>
-            <p>Total Customers</p>
-            <h2>{customers.length}</h2>
-          </div>
+          <div className="cu-summary-icon total"><Users size={20} /></div>
+          <div><p>Total Customers</p><h2>{customers.length}</h2></div>
         </div>
-
         <div className="cu-summary-card">
-          <div className="cu-summary-icon active">
-            <UserCheck size={20} />
-          </div>
-          <div>
-            <p>Active Customers</p>
-            <h2>{activeCount}</h2>
-          </div>
+          <div className="cu-summary-icon active"><UserCheck size={20} /></div>
+          <div><p>Active Customers</p><h2>{activeCount}</h2></div>
         </div>
-
         <div className="cu-summary-card">
-          <div className="cu-summary-icon inactive">
-            <UserX size={20} />
-          </div>
-          <div>
-            <p>Inactive Customers</p>
-            <h2>{inactiveCount}</h2>
-          </div>
+          <div className="cu-summary-icon inactive"><UserX size={20} /></div>
+          <div><p>Inactive Customers</p><h2>{inactiveCount}</h2></div>
         </div>
       </div>
 
@@ -192,118 +109,102 @@ useEffect(() => {
         </div>
 
         <div className="cu-toolbar">
-  <div className="cu-search">
-    <Search size={17} />
-    <input
-      type="text"
-      placeholder="Search customer name or email..."
-      value={searchTerm}
-      onChange={(e) => setSearchTerm(e.target.value)}
-    />
-  </div>
+          <div className="cu-search">
+            <Search size={17} />
+            <input
+              type="text"
+              placeholder="Search customer name or email..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="cu-filter">
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="All">All Customers</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
 
-  <div className="cu-filter">
-    <select
-      value={statusFilter}
-      onChange={(e) => setStatusFilter(e.target.value)}
-    >
-      <option value="All">All Customers</option>
-      <option value="Active">Active</option>
-      <option value="Inactive">Inactive</option>
-    </select>
-  </div>
-</div>
+        {error && <div className="auth-error" style={{ margin: '12px 20px' }}>{error}</div>}
+
         <div className="cu-table-wrapper">
-          <table className="cu-table">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Email Address</th>
-                <th>Phone Number</th>
-                <th>Date Joined</th>
-                <th>Last Login</th>
-                <th>Last Logout</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredCustomers.length > 0 ? (
-                filteredCustomers.map((customer) => {
-                  const loginEntry = getLoginEntry(customer.email);
-                  return (
-                    <tr key={customer.id}>
-                      <td>{customer.name}</td>
-                      <td>{customer.email}</td>
-                      <td>{customer.phone}</td>
-                      <td>{customer.joined}</td>
-                      <td>{formatDate(loginEntry.lastLogin)}</td>
-                      <td>{formatDate(loginEntry.lastLogout)}</td>
-                      <td>
-                        <span className={`cu-status ${customer.status.toLowerCase()}`}>
-                          {customer.status}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          className="cu-view-btn"
-                          aria-label={`View ${customer.name}`}
-                          onClick={() => setSelectedCustomer(customer)}
-                        >
-                          <Eye size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
+          {loading ? (
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--ink-3)' }}>Loading customers…</div>
+          ) : (
+            <table className="cu-table">
+              <thead>
                 <tr>
-                  <td colSpan="8" className="cu-empty">
-                    No customers found.
-                  </td>
+                  <th>Customer</th>
+                  <th>Email Address</th>
+                  <th>Phone Number</th>
+                  <th>Date Joined</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.length > 0 ? filtered.map(c => (
+                  <tr key={c.id}>
+                    <td>{c.name}</td>
+                    <td>{c.email}</td>
+                    <td>{c.phone ?? '—'}</td>
+                    <td>{formatDate(c.joinedDate)}</td>
+                    <td>
+                      <span className={`cu-status ${c.status.toLowerCase()}`}>
+                        {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        className="cu-view-btn"
+                        title="View customer"
+                        onClick={() => setSelectedCustomer(c)}
+                      >
+                        <Eye size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                )) : (
+                  <tr>
+                    <td colSpan="6" className="cu-empty">No customers found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
-          {selectedCustomer && (
+
+      {/* Detail Modal */}
+      {selectedCustomer && (
         <div className="cu-modal-overlay" onClick={() => setSelectedCustomer(null)}>
-          <div className="cu-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="cu-modal" onClick={e => e.stopPropagation()}>
             <div className="cu-modal-header">
               <h2>Customer Details</h2>
-              <button
-                className="cu-modal-close"
-                onClick={() => setSelectedCustomer(null)}
-              >
-                ×
-              </button>
+              <button className="cu-modal-close" onClick={() => setSelectedCustomer(null)}>×</button>
             </div>
-
             <div className="cu-modal-body">
               <p><strong>Name:</strong> {selectedCustomer.name}</p>
               <p><strong>Email:</strong> {selectedCustomer.email}</p>
-              <p><strong>Phone:</strong> {selectedCustomer.phone}</p>
-              <p><strong>Date Joined:</strong> {selectedCustomer.joined}</p>
-              <p><strong>Last Login:</strong> {formatDate(getLoginEntry(selectedCustomer.email).lastLogin)}</p>
-              <p><strong>Last Logout:</strong> {formatDate(getLoginEntry(selectedCustomer.email).lastLogout)}</p>
+              <p><strong>Phone:</strong> {selectedCustomer.phone ?? '—'}</p>
+              <p><strong>Date Joined:</strong> {formatDate(selectedCustomer.joinedDate)}</p>
               <p>
                 <strong>Status:</strong>{' '}
                 <span className={`cu-status ${selectedCustomer.status.toLowerCase()}`}>
-                  {selectedCustomer.status}
+                  {selectedCustomer.status.charAt(0).toUpperCase() + selectedCustomer.status.slice(1)}
                 </span>
               </p>
               <button
-                className={`cu-toggle-btn ${
-                    selectedCustomer.status === 'Active' ? 'deactivate' : 'activate'
-                }`}
-                onClick={() => toggleCustomerStatus(selectedCustomer.id)}
-                >
-                {selectedCustomer.status === 'Active'
-                    ? 'Deactivate Account'
-                    : 'Activate Account'}
-                </button>
+                className={`cu-toggle-btn ${selectedCustomer.status === 'active' ? 'deactivate' : 'activate'}`}
+                disabled={toggling === selectedCustomer.id}
+                onClick={() => toggleStatus(selectedCustomer)}
+              >
+                {toggling === selectedCustomer.id
+                  ? 'Updating…'
+                  : selectedCustomer.status === 'active' ? 'Deactivate Account' : 'Activate Account'}
+              </button>
             </div>
           </div>
         </div>

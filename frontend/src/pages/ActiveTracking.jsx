@@ -1,67 +1,70 @@
-
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import './ActiveTracking.css'
-import {
-  MapPin,
-  Package,
-  Clock,
-  CheckCircle,
-  Search,
-} from 'lucide-react'
+import { MapPin, Package, Clock, CheckCircle, Search, RefreshCw } from 'lucide-react'
+import { apiFetch } from '../lib/api'
+
+function formatDate(dateStr) {
+  if (!dateStr) return ''
+  return new Date(dateStr).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+// Map DB status → tracking display status
+function toTrackingStatus(booking) {
+  if (booking.status === 'completed' || booking.status === 'cancelled') return 'Completed'
+  const today = new Date()
+  const end = new Date(booking.endDate)
+  const diffDays = Math.ceil((end - today) / (1000 * 60 * 60 * 24))
+  if (booking.status === 'active') {
+    return diffDays <= 2 ? 'Due Soon' : 'Ongoing'
+  }
+  // submitted / under_review / ready = pending approval, show as Ongoing
+  return 'Ongoing'
+}
 
 export default function ActiveTracking() {
-  const [searchTerm, setSearchTerm] = useState('')
+  const [trackingData, setTrackingData] = useState([])
+  const [loading, setLoading]           = useState(true)
+  const [error, setError]               = useState('')
+  const [searchTerm, setSearchTerm]     = useState('')
   const [activeFilter, setActiveFilter] = useState('All')
 
-  const trackingData = [
-    {
-      id: 1,
-      customer: 'John Smith',
-      item: 'Sony Alpha 7 III',
-      startDate: 'Nov 27, 2026',
-      endDate: 'Nov 30, 2026',
-      status: 'Ongoing',
-    },
-    {
-      id: 2,
-      customer: 'Maria Santos',
-      item: 'Camping Tent',
-      startDate: 'Nov 26, 2026',
-      endDate: 'Nov 29, 2026',
-      status: 'Due Soon',
-    },
-    {
-      id: 3,
-      customer: 'Alex Cruz',
-      item: 'Heavy Duty Drill',
-      startDate: 'Nov 24, 2026',
-      endDate: 'Nov 27, 2026',
-      status: 'Completed',
-    },
-  ]
+  const fetchBookings = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await apiFetch('/api/admin/bookings')
+      if (!res.ok) throw new Error('Failed to load bookings')
+      const data = await res.json()
+      // Only show non-cancelled bookings in tracking
+      const active = data.filter(b => b.status !== 'cancelled')
+      setTrackingData(active.map(b => ({
+        id: b.id,
+        customer: b.renterName,
+        item: b.itemTitle,
+        startDate: formatDate(b.startDate),
+        endDate: formatDate(b.endDate),
+        status: toTrackingStatus(b),
+      })))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-  const filteredData = trackingData.filter((rental) => {
+  useEffect(() => { fetchBookings() }, [fetchBookings])
+
+  const filteredData = trackingData.filter(rental => {
     const matchesSearch =
       rental.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
       rental.item.toLowerCase().includes(searchTerm.toLowerCase())
-
-    const matchesFilter =
-      activeFilter === 'All' || rental.status === activeFilter
-
+    const matchesFilter = activeFilter === 'All' || rental.status === activeFilter
     return matchesSearch && matchesFilter
   })
 
-  const ongoingCount = trackingData.filter(
-    (rental) => rental.status === 'Ongoing'
-  ).length
-
-  const dueSoonCount = trackingData.filter(
-    (rental) => rental.status === 'Due Soon'
-  ).length
-
-  const completedCount = trackingData.filter(
-    (rental) => rental.status === 'Completed'
-  ).length
+  const ongoingCount   = trackingData.filter(r => r.status === 'Ongoing').length
+  const dueSoonCount   = trackingData.filter(r => r.status === 'Due Soon').length
+  const completedCount = trackingData.filter(r => r.status === 'Completed').length
 
   return (
     <div className="at-page">
@@ -70,37 +73,26 @@ export default function ActiveTracking() {
           <h1>Active Tracking</h1>
           <p>Monitor rental activities and track item return schedules.</p>
         </div>
+        <button
+          onClick={fetchBookings}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-2)', cursor: 'pointer', fontSize: 13 }}
+        >
+          <RefreshCw size={14} /> Refresh
+        </button>
       </div>
 
       <div className="at-summary">
         <div className="at-summary-card">
-          <div className="at-summary-icon ongoing">
-            <MapPin size={20} />
-          </div>
-          <div>
-            <p>Ongoing Rentals</p>
-            <h2>{ongoingCount}</h2>
-          </div>
+          <div className="at-summary-icon ongoing"><MapPin size={20} /></div>
+          <div><p>Ongoing Rentals</p><h2>{ongoingCount}</h2></div>
         </div>
-
         <div className="at-summary-card">
-          <div className="at-summary-icon due">
-            <Clock size={20} />
-          </div>
-          <div>
-            <p>Due Soon</p>
-            <h2>{dueSoonCount}</h2>
-          </div>
+          <div className="at-summary-icon due"><Clock size={20} /></div>
+          <div><p>Due Soon</p><h2>{dueSoonCount}</h2></div>
         </div>
-
         <div className="at-summary-card">
-          <div className="at-summary-icon completed">
-            <CheckCircle size={20} />
-          </div>
-          <div>
-            <p>Completed Rentals</p>
-            <h2>{completedCount}</h2>
-          </div>
+          <div className="at-summary-icon completed"><CheckCircle size={20} /></div>
+          <div><p>Completed Rentals</p><h2>{completedCount}</h2></div>
         </div>
       </div>
 
@@ -119,14 +111,10 @@ export default function ActiveTracking() {
               type="text"
               placeholder="Search customer or item..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={e => setSearchTerm(e.target.value)}
             />
           </div>
-
-          <select
-            value={activeFilter}
-            onChange={(e) => setActiveFilter(e.target.value)}
-          >
+          <select value={activeFilter} onChange={e => setActiveFilter(e.target.value)}>
             <option value="All">All Status</option>
             <option value="Ongoing">Ongoing</option>
             <option value="Due Soon">Due Soon</option>
@@ -134,26 +122,27 @@ export default function ActiveTracking() {
           </select>
         </div>
 
+        {error && <div className="auth-error" style={{ margin: '12px 0' }}>{error}</div>}
+
         <div className="at-table-wrapper">
-          <table className="at-table">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Rental Item</th>
-                <th>Start Date</th>
-                <th>Return Date</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredData.length > 0 ? (
-                filteredData.map((rental) => (
+          {loading ? (
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--ink-3)' }}>Loading…</div>
+          ) : (
+            <table className="at-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Rental Item</th>
+                  <th>Start Date</th>
+                  <th>Return Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredData.length > 0 ? filteredData.map(rental => (
                   <tr key={rental.id}>
                     <td>{rental.customer}</td>
-                    <td>
-                      <Package size={15} />
-                      {rental.item}
-                    </td>
+                    <td><Package size={15} /> {rental.item}</td>
                     <td>{rental.startDate}</td>
                     <td>{rental.endDate}</td>
                     <td>
@@ -162,16 +151,14 @@ export default function ActiveTracking() {
                       </span>
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="5" className="at-empty">
-                    No rental activities found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                )) : (
+                  <tr>
+                    <td colSpan="5" className="at-empty">No rental activities found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>

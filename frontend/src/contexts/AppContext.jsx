@@ -1,16 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { mockItems, mockNotifications, mockRentals } from '../data/mockData';
 import { apiFetch, isDemoMode } from '../lib/api';
+import { getApiErrorMessage } from '../lib/apiErrors';
 
 const AppContext = createContext();
 
 const getStoredUser = () => localStorage.getItem('rentify_user') || sessionStorage.getItem('rentify_user');
-
-async function readApiResponse(response, fallback) {
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || data.detail || data.title || fallback);
-  return data;
-}
 
 const readLoginLog = () => {
   try {
@@ -71,19 +66,14 @@ export function AppProvider({ children }) {
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getStoredUser()));
   const [user, setUser] = useState(() => {
     const saved = getStoredUser();
-    if (!saved) return null;
-    const storedUser = JSON.parse(saved);
-    return { ...storedUser, role: storedUser.role || 'Customer' };
+    return saved ? JSON.parse(saved) : null;
   });
   const [favorites, setFavorites] = useState(readStoredFavorites);
   const [rentals, setRentals] = useState(() => [
-    ...Object.values(mockRentals).flat(),
-    ...readStoredRentals(),
+    ...(isDemoMode ? [...Object.values(mockRentals).flat(), ...readStoredRentals()] : []),
   ]);
   const [notifications, setNotifications] = useState(isDemoMode ? mockNotifications : []);
-  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
-  const [messageError, setMessageError] = useState('');
-  const [items, setItems] = useState(mockItems);
+  const [items, setItems] = useState(isDemoMode ? mockItems : []);
   const [cart, setCart] = useState(readStoredCart);
   const [theme, setTheme] = useState(() => {
     const stored = localStorage.getItem('rentify_theme');
@@ -94,66 +84,22 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     apiFetch('/api/items')
-      .then(response => response.ok ? response.json() : Promise.reject())
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Unable to load listings.'));
+        }
+        return response.json();
+      })
       .then(setItems)
-      .catch(() => setItems(mockItems));
+      .catch(error => {
+        if (isDemoMode) {
+          setItems(mockItems);
+          return;
+        }
+        setItems([]);
+        console.error('Unable to load listings from the API.', error);
+      });
   }, []);
-
-  const refreshUnreadMessageCount = useCallback(async () => {
-    if (!isLoggedIn || isDemoMode) {
-      setUnreadMessageCount(0);
-      setMessageError('');
-      return;
-    }
-
-    try {
-      const response = await apiFetch('/api/messages/unread-count');
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Unable to load unread messages.');
-      if (!Number.isInteger(data.unreadCount) || data.unreadCount < 0) {
-        throw new Error('The unread message count response is invalid.');
-      }
-      setUnreadMessageCount(data.unreadCount);
-      setMessageError('');
-    } catch (error) {
-      setMessageError(error.message || 'Unable to load unread messages.');
-      console.error('Unable to refresh unread message count:', error);
-    }
-  }, [isLoggedIn]);
-
-  useEffect(() => {
-    if (!isLoggedIn || isDemoMode) {
-      setUnreadMessageCount(0);
-      setMessageError('');
-      return undefined;
-    }
-
-    refreshUnreadMessageCount();
-    const timer = window.setInterval(refreshUnreadMessageCount, 5000);
-    const handleFocus = () => refreshUnreadMessageCount();
-    window.addEventListener('focus', handleFocus);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, [isLoggedIn, user?.id, user?.role, refreshUnreadMessageCount]);
-
-  useEffect(() => {
-    if (!isLoggedIn || user?.role !== 'Owner' || isDemoMode) return undefined;
-
-    const sendHeartbeat = async () => {
-      try {
-        const response = await apiFetch('/api/messages/presence', { method: 'POST' });
-        await readApiResponse(response, 'Unable to update Owner presence.');
-      } catch (error) {
-        console.error('Unable to update Owner presence:', error);
-      }
-    };
-
-    sendHeartbeat();
-    const timer = window.setInterval(sendHeartbeat, 30000);
-    return () => window.clearInterval(timer);
-  }, [isLoggedIn, user?.id, user?.role]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -168,47 +114,15 @@ export function AppProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await readApiResponse(response, 'Unable to sign in.');
-    const customer = { ...data.user, role: 'Customer' };
-    setUser(customer);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || data.message || 'Unable to sign in.');
+    setUser(data.user ?? data.User);
     setIsLoggedIn(true);
     localStorage.removeItem('rentify_user');
     sessionStorage.removeItem('rentify_user');
-    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(customer));
+    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(data.user ?? data.User));
     // Record last login time
-    upsertLoginLog(customer.email, 'lastLogin', new Date().toISOString());
-  };
-
-  const loginOwner = async ({ email, password, remember = true }) => {
-    if (isDemoMode) throw new Error('Owner messaging requires the connected API. Set VITE_DEMO_MODE=false.');
-    const response = await apiFetch('/api/auth/owner/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await readApiResponse(response, 'Unable to sign in to the Owner account.');
-    const owner = {
-      id: data.ownerId,
-      name: data.fullName,
-      email: data.email,
-      role: 'Owner',
-    };
-    setUser(owner);
-    setIsLoggedIn(true);
-    localStorage.removeItem('rentify_user');
-    sessionStorage.removeItem('rentify_user');
-    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(owner));
-    upsertLoginLog(owner.email, 'lastLogin', new Date().toISOString());
-  };
-
-  const registerOwner = async ({ ownerId, email, password, bootstrapCode }) => {
-    if (isDemoMode) throw new Error('Owner account setup requires the connected API. Set VITE_DEMO_MODE=false.');
-    const response = await apiFetch('/api/auth/owner/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ownerId, email, password, bootstrapCode }),
-    });
-    return readApiResponse(response, 'Unable to initialize the Owner account.');
+    upsertLoginLog(data.User?.email, 'lastLogin', new Date().toISOString());
   };
 
   const updateUser = (updates) => {
@@ -229,17 +143,12 @@ export function AppProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password }),
     });
-    const data = await readApiResponse(response, 'Unable to create your account.');
-    return data.user;
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || data.message || 'Unable to create the account.');
+    return data.User;
   };
 
   const logout = () => {
-    if (isLoggedIn && !isDemoMode) {
-      apiFetch('/api/auth/logout', { method: 'POST' })
-        .then(response => readApiResponse(response, 'Unable to end the account session.'))
-        .catch(error => console.error('Unable to end the account session:', error));
-    }
-
     // Record last logout time before clearing user
     if (user?.email) {
       upsertLoginLog(user.email, 'lastLogout', new Date().toISOString());
@@ -289,11 +198,12 @@ export function AppProvider({ children }) {
   const addRental = (rental) => {
     const newRental = {
       ...rental,
-      item: rental.item.title,
-      image: rental.item.image,
+      item: rental.itemTitle || rental.item.title,
+      itemId: rental.itemId || rental.item.id,
+      image: rental.image || rental.item.image,
       startDate: new Date(rental.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       endDate: new Date(rental.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      status: 'upcoming',
+      status: rental.status || 'upcoming',
     };
     setRentals(prev => {
       const next = [newRental, ...prev];
@@ -339,8 +249,7 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, loginOwner, registerOwner, register, logout, items,
-      unreadMessageCount, messageError, refreshUnreadMessageCount,
+      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, register, logout, items,
       favorites, toggleFavorite, isFavorited,
       rentals, addRental, updateRental, notifications, addNotification, deleteNotification,
       markNotificationRead, markAllNotificationsRead, clearNotifications,

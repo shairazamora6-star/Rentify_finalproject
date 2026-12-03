@@ -1,8 +1,5 @@
 import { createContext, useContext, useState } from 'react'
-import { demoAdmin } from '../data/adminMockData'
-
-// DEMO ONLY: this check runs in the browser, so it is NOT real security.
-// A real backend must verify the admin's login and role on the server.
+import { apiFetch } from '../lib/api'
 
 const AdminContext = createContext(null)
 
@@ -13,7 +10,7 @@ function readSavedAdmin() {
   try {
     const saved = sessionStorage.getItem(STORAGE_KEY)
     const parsed = saved ? JSON.parse(saved) : null
-    return parsed && parsed.role === 'admin' ? parsed : null
+    return parsed ? parsed : null
   } catch {
     return null
   }
@@ -22,32 +19,41 @@ function readSavedAdmin() {
 export function AdminProvider({ children }) {
   const [admin, setAdmin] = useState(readSavedAdmin)
 
-  const signAdminIn = (account) => {
-    // Save only safe fields. Never store the password.
+  const signAdminIn = (profile) => {
     const safeAdmin = {
-      id: account.id,
-      name: account.name,
-      email: account.email,
-      role: account.role,
-      avatar: account.avatar,
+      id: profile.id,
+      name: profile.name,
+      email: profile.email,
+      role: profile.role,
     }
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(safeAdmin))
     setAdmin(safeAdmin)
   }
 
   const adminLogin = async ({ email, password }) => {
-    const cleanEmail = (email || '').trim().toLowerCase()
-
+    const cleanEmail = (email || '').trim()
     if (!cleanEmail || !password) {
       throw new Error('Email and password are required')
     }
 
-    if (cleanEmail === demoAdmin.email && password === demoAdmin.password) {
-      signAdminIn(demoAdmin)
-      return
+    const response = await apiFetch('/api/auth/admin-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: cleanEmail, password }),
+    })
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || data.message || 'Invalid admin credentials.')
     }
 
-    throw new Error('Invalid admin email or password')
+    const profile = data.Admin ?? data
+    signAdminIn({
+      id: profile.UserId ?? profile.id,
+      name: profile.Name ?? profile.name,
+      email: profile.Email ?? profile.email,
+      role: profile.role ?? 'admin',
+    })
   }
 
   const adminLogout = () => {

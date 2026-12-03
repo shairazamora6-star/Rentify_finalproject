@@ -24,11 +24,17 @@ public sealed class CatalogEndpointTests
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             });
-            context.AdminUsers.Add(new LegacyAdminUser
+            context.Users.Add(new LegacyUser
             {
                 Id = 7,
                 FullName = "Listing Owner",
-                AvatarUrl = "owner.png"
+                Email = "owner@example.test",
+                PasswordHash = "not-used",
+                AvatarUrl = "owner.png",
+                Status = "active",
+                JoinedDate = new DateOnly(2023, 6, 1),
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             });
             context.Categories.Add(new LegacyCategory { Id = 3, Name = "Cameras", Slug = "cameras" });
             context.Locations.Add(new LegacyLocation { Id = 9, City = "Manila", State = "NCR" });

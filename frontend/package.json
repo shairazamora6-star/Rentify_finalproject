@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node --test src/lib/apiConfig.test.js src/lib/apiErrors.test.js src/lib/rentalRequest.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
