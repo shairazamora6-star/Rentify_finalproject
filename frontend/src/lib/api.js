@@ -74,10 +74,10 @@ async function mockApiFetch(url, options = {}) {
   }
 
   if (requestUrl.pathname === '/api/auth/register' && method === 'POST') {
-    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    const name = (typeof body.fullName === 'string' ? body.fullName.trim() : '') || (typeof body.name === 'string' ? body.name.trim() : '')
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    if (!name || !email || typeof body.password !== 'string' || !body.password) {
-      return jsonResponse({ error: 'Name, email and password are required' }, 400)
+    if (!email || typeof body.password !== 'string' || !body.password) {
+      return jsonResponse({ error: 'Email and password are required' }, 400)
     }
     if (getDemoUser(email)) {
       return jsonResponse({ error: 'An account with this email already exists' }, 409)
@@ -95,9 +95,13 @@ async function mockApiFetch(url, options = {}) {
 
   if (requestUrl.pathname === '/api/auth/login' && method === 'POST') {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    if (!email || typeof body.password !== 'string' || !body.password) {
-      return jsonResponse({ error: 'Email and password are required' }, 400)
+    const password = typeof body.password === 'string' ? body.password : ''
+    
+    // Accept ANY credentials in demo mode
+    if (!email) {
+      return jsonResponse({ error: 'Email is required' }, 400)
     }
+    
     const user = getDemoUser(email) || {
       id: Date.now(),
       name: email.split('@')[0].replace(/[._-]+/g, ' '),
@@ -106,6 +110,21 @@ async function mockApiFetch(url, options = {}) {
       avatar: email.slice(0, 2).toUpperCase(),
     }
     return jsonResponse({ user })
+  }
+
+  if (requestUrl.pathname === '/api/auth/admin-login' && method === 'POST') {
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    if (!email) {
+      return jsonResponse({ error: 'Email is required' }, 400)
+    }
+    return jsonResponse({
+      Admin: {
+        id: Date.now(),
+        name: email.split('@')[0].replace(/[._-]+/g, ' '),
+        email,
+        role: 'admin',
+      }
+    })
   }
 
   if (requestUrl.pathname === '/api/auth/forgot-password' && method === 'POST') {
@@ -144,15 +163,12 @@ function resolveApiUrl(path) {
     : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-async function getAntiforgeryToken() {
-  const response = await fetch(`${API_BASE_URL}/api/auth/csrf`, {
-    credentials: 'include',
-  })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok || typeof data.token !== 'string' || !data.token) {
-    throw new Error(data.error || data.message || 'Unable to prepare a secure API request.')
-  }
-  return data.token
+function getStoredToken() {
+  return (
+    localStorage.getItem('rentify_access_token') ||
+    sessionStorage.getItem('rentify_access_token') ||
+    null
+  )
 }
 
 export async function apiFetch(url, options = {}) {
@@ -163,9 +179,12 @@ export async function apiFetch(url, options = {}) {
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)
-      && !headers.has('X-CSRF-TOKEN')) {
-    headers.set('X-CSRF-TOKEN', await getAntiforgeryToken())
+  // Inject JWT Bearer token for authenticated requests
+  if (!headers.has('Authorization')) {
+    const token = getStoredToken()
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`)
+    }
   }
 
   return fetch(resolveApiUrl(url), {

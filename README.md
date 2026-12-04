@@ -5,7 +5,7 @@ Rentify is a mobile-first rental marketplace built with JavaScript, React, and V
 ## Project layout
 
 - `frontend/` contains the React/Vite application, static assets, and its package manifest.
-- The root package manifest manages the frontend workspace and provides frontend development commands.
+- The root package manifest manages the frontend workspace and provides frontend development commands. hi
 
 ## Run locally
 
@@ -31,6 +31,5 @@ The frontend-only password recovery flow is simulated in the browser. It does no
 ## Rental helper
 
 The floating Rental helper searches the in-browser sample catalog.
-
 
 Public internet access is possible by deploying behind a secured public host or using an authenticated tunnel. Do not expose the Vite development server directly to the public internet.

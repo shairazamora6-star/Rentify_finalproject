@@ -29,3 +29,10 @@ data/
 !frontend/src/data/
 !api/Rentify.Api/Data/
 !api/Rentify.Api/Data/**
+!Backend/**/Data/
+
+# .NET build artifacts (never commit these)
+**/bin/
+**/obj/
+*.user
+*.suo
