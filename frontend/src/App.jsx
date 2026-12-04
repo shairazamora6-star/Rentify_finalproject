@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, Suspense, lazy } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { Bell, User, ShoppingCart, MessageCircle, X, Trash2, ArrowRight, Moon, Sun, ChevronDown } from 'lucide-react'
+import { Bell, User, ShoppingCart, MessageCircle, X, Trash2, ArrowRight, Moon, Sun, ChevronDown, LogOut } from 'lucide-react'
 import { useApp } from './contexts/AppContext'
 import BottomNav from './components/BottomNav'
 import RentifyLogo from './components/RentifyLogo'
@@ -68,7 +68,12 @@ function GetLayout({ children }) {
   const { pathname } = useLocation()
   const [cartOpen, setCartOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [logoutConfirmationOpen, setLogoutConfirmationOpen] = useState(false)
+  const [messagesOpen, setMessagesOpen] = useState(false)
   const profileMenuRef = useRef(null)
+  const profileMenuButtonRef = useRef(null)
+  const logoutModalRef = useRef(null)
+  const logoutCancelRef = useRef(null)
   const cartCount = cart.length
   const cartSubtotal = cart.reduce((sum, c) => sum + (c.price || 0), 0)
 
@@ -93,9 +98,69 @@ function GetLayout({ children }) {
     }
   }, [profileMenuOpen])
 
+  const closeLogoutConfirmation = useCallback(() => {
+    setLogoutConfirmationOpen(false)
+    requestAnimationFrame(() => profileMenuButtonRef.current?.focus())
+  }, [])
+
+  useEffect(() => {
+    if (!logoutConfirmationOpen) return undefined
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    logoutCancelRef.current?.focus()
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeLogoutConfirmation()
+        return
+      }
+
+      if (event.key === 'Tab') {
+        const focusableElements = logoutModalRef.current?.querySelectorAll('button:not(:disabled)')
+        if (!focusableElements?.length) return
+
+        const firstElement = focusableElements[0]
+        const lastElement = focusableElements[focusableElements.length - 1]
+        if (event.shiftKey && document.activeElement === firstElement) {
+          event.preventDefault()
+          lastElement.focus()
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          event.preventDefault()
+          firstElement.focus()
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [logoutConfirmationOpen, closeLogoutConfirmation])
+
   const goCheckout = () => { setCartOpen(false); navigate('/search') }
   const goReserve = () => { setCartOpen(false); navigate('/checkout') }
   const viewCartItem = (id) => { setCartOpen(false); navigate(`/item/${id}`) }
+  const isMessagesOpen = messagesOpen || pathname === '/messages'
+  const toggleMessages = () => {
+    if (pathname === '/messages') {
+      setMessagesOpen(false)
+      navigate('/home', { replace: true })
+      return
+    }
+    setMessagesOpen(open => !open)
+  }
+  const closeMessages = () => {
+    setMessagesOpen(false)
+    if (pathname === '/messages') navigate('/home', { replace: true })
+  }
+  const confirmLogout = () => {
+    setLogoutConfirmationOpen(false)
+    logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <div className="app-frame">
@@ -116,10 +181,13 @@ function GetLayout({ children }) {
                 <ShoppingCart size={18} />
                 {cartCount > 0 && <span className="app-topbar-cart-badge">{cartCount}</span>}
               </button>
-              <Link
+              <button
+                type="button"
                 className="app-topbar-icon app-topbar-message"
-                to="/messages"
                 aria-label={`Messages${unreadMessageCount > 0 ? `, ${unreadMessageCount} unread` : ''}`}
+                aria-controls="messages-floating-panel"
+                aria-expanded={isMessagesOpen}
+                onClick={toggleMessages}
               >
                 <MessageCircle size={18} />
                 {unreadMessageCount > 0 && (
@@ -127,13 +195,14 @@ function GetLayout({ children }) {
                     {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
                   </span>
                 )}
-              </Link>
+              </button>
               <Link className="app-topbar-icon" to="/notifications" aria-label="Notifications">
                 <Bell size={18} />
               </Link>
               <div className="app-topbar-profile-wrap" ref={profileMenuRef}>
                 <button
                   type="button"
+                  ref={profileMenuButtonRef}
                   className="app-topbar-user-profile"
                   aria-label="Profile menu"
                   aria-haspopup="menu"
@@ -152,8 +221,7 @@ function GetLayout({ children }) {
                       role="menuitem"
                       onClick={() => {
                         setProfileMenuOpen(false)
-                        logout()
-                        navigate('/')
+                        setLogoutConfirmationOpen(true)
                       }}
                     >
                       Log out
@@ -176,6 +244,53 @@ function GetLayout({ children }) {
           )}
         </div>
       </header>
+
+      {logoutConfirmationOpen && (
+        <div
+          className="logout-confirmation-overlay"
+          role="presentation"
+          onClick={closeLogoutConfirmation}
+        >
+          <section
+            ref={logoutModalRef}
+            className="logout-confirmation-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirmation-title"
+            aria-describedby="logout-confirmation-description"
+            onClick={event => event.stopPropagation()}
+          >
+            <button
+              className="logout-confirmation-close"
+              type="button"
+              aria-label="Close logout confirmation"
+              onClick={closeLogoutConfirmation}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+            <span className="logout-confirmation-icon" aria-hidden="true">
+              <LogOut size={23} />
+            </span>
+            <h2 id="logout-confirmation-title">Are you sure you want to log out?</h2>
+            <p id="logout-confirmation-description">
+              You will need to log in again to access your account.
+            </p>
+            <div className="logout-confirmation-actions">
+              <button
+                ref={logoutCancelRef}
+                className="logout-confirmation-cancel"
+                type="button"
+                onClick={closeLogoutConfirmation}
+              >
+                Cancel
+              </button>
+              <button className="logout-confirmation-confirm" type="button" onClick={confirmLogout}>
+                Yes, Log Out
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Cart drawer */}
       <div className={`cart-drawer-overlay${cartOpen ? ' open' : ''}`} aria-hidden={!cartOpen}>
@@ -225,6 +340,12 @@ function GetLayout({ children }) {
       <Suspense fallback={<div className="page-loader" />}>
         {children}
       </Suspense>
+      {isLoggedIn && (
+        <Messages
+          isOpen={isMessagesOpen}
+          onClose={closeMessages}
+        />
+      )}
       {!PUBLIC_ROUTES.includes(pathname) && <BottomNav />}
       {!PUBLIC_ROUTES.includes(pathname) && <RentalAssistant />}
     </div>
@@ -267,7 +388,7 @@ export default function App() {
         <Route path="/checkout" element={isLoggedIn ? <GetLayout><Checkout /></GetLayout> : <Navigate to="/login" replace />} />
         <Route path="/booking-confirmation/:id" element={isLoggedIn ? <GetLayout><BookingConfirmation /></GetLayout> : <Navigate to="/login" replace />} />
         <Route path="/my-rentals" element={isLoggedIn ? <GetLayout><MyRentals /></GetLayout> : <Navigate to="/login" replace />} />
-        <Route path="/messages" element={isLoggedIn ? <GetLayout><Messages /></GetLayout> : <Navigate to="/login" replace />} />
+        <Route path="/messages" element={isLoggedIn ? <GetLayout><Home /></GetLayout> : <Navigate to="/login" replace />} />
         <Route path="/notifications" element={isLoggedIn ? <GetLayout><Notifications /></GetLayout> : <Navigate to="/login" replace />} />
         <Route path="/profile" element={isLoggedIn ? <GetLayout><Profile /></GetLayout> : <Navigate to="/login" replace />} />
         <Route path="/favorites" element={isLoggedIn ? <GetLayout><Favorites /></GetLayout> : <Navigate to="/login" replace />} />

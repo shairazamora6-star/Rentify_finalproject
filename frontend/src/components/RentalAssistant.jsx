@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { ArrowUpRight, MessageCircle, Send, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { apiFetch, isDemoMode } from '../lib/api'
+import useDraggablePanel from '../hooks/useDraggablePanel'
 import './RentalAssistant.css'
 
 export default function RentalAssistant() {
@@ -11,6 +12,17 @@ export default function RentalAssistant() {
   const [messages, setMessages] = useState([
     { id: 'welcome', role: 'assistant', text: 'Tell me what you need for your next project or occasion, and I\'ll look through current rentals.' },
   ])
+  const {
+    panelRef,
+    positionStyle: panelPositionStyle,
+    handlePointerDown: handlePanelPointerDown,
+    handlePointerMove: handlePanelPointerMove,
+    handlePointerUp: handlePanelPointerUp,
+    handlePointerCancel: handlePanelPointerCancel,
+  } = useDraggablePanel({
+    storageKey: 'rentify_assistant_panel_position',
+    isOpen,
+  })
   const [position, setPosition] = useState(() => {
     try {
       const stored = JSON.parse(localStorage.getItem('rentify_assistant_position') || 'null')
@@ -21,7 +33,9 @@ export default function RentalAssistant() {
           bottom: Math.max(8, Math.min(window.innerHeight - 60, stored.bottom)),
         }
       }
-    } catch {}
+    } catch {
+      return null
+    }
     return null
   })
   const [dragging, setDragging] = useState(false)
@@ -131,8 +145,19 @@ export default function RentalAssistant() {
       style={position ? { right: `${position.right}px`, bottom: `${position.bottom}px` } : undefined}
     >
       {isOpen && (
-        <section className="assistant-panel" aria-label="Rental recommendations">
-          <header className="assistant-header">
+        <section
+          className="assistant-panel"
+          ref={panelRef}
+          style={panelPositionStyle}
+          aria-label="Rental recommendations"
+        >
+          <header
+            className="assistant-header"
+            onPointerDown={handlePanelPointerDown}
+            onPointerMove={handlePanelPointerMove}
+            onPointerUp={handlePanelPointerUp}
+            onPointerCancel={handlePanelPointerCancel}
+          >
             <div><strong>Rental helper</strong><span>Recommendations from current listings</span></div>
             <button type="button" onClick={() => setIsOpen(false)} aria-label="Close rental helper"><X size={19} /></button>
           </header>

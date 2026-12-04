@@ -26,7 +26,7 @@ export default function LoadingScreen({ onLoaded }) {
         <div className="loading-logo-wrap">
           <RentifyLogo size={52} />
         </div>
-        <h2>rentify<span className="dot">.</span></h2>
+        <h2>Rentify<span className="dot"></span></h2>
         <p className="loading-tagline">Preparing your neighborhood marketplace…</p>
         <div className="loading-bar-track">
           <div className="loading-bar-fill" style={{ width: `${progress}%` }} />

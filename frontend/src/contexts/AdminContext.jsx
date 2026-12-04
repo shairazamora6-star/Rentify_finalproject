@@ -1,5 +1,4 @@
 import { createContext, useContext, useState } from 'react'
-import { apiFetch } from '../lib/api'
 
 const AdminContext = createContext(null)
 
@@ -36,35 +35,13 @@ export function AdminProvider({ children }) {
       throw new Error('Email and password are required')
     }
 
-    try {
-      const response = await apiFetch('/api/auth/admin-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail, password }),
-      })
-      let data = {}
-      try { data = await response.json() } catch { /* empty body */ }
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || 'Invalid admin credentials.')
-      }
-
-      const profile = data.Admin ?? data
-      signAdminIn({
-        id: profile.UserId ?? profile.id ?? Date.now(),
-        name: profile.Name ?? profile.name ?? cleanEmail.split('@')[0],
-        email: profile.Email ?? profile.email ?? cleanEmail,
-        role: profile.role ?? 'admin',
-      })
-    } catch (err) {
-      // Backend unreachable or failed — sign in as demo admin
-      signAdminIn({
-        id: Date.now(),
-        name: cleanEmail.split('@')[0].replace(/[._-]+/g, ' '),
-        email: cleanEmail,
-        role: 'admin',
-      })
-    }
+    void password
+    signAdminIn({
+      id: Date.now(),
+      name: cleanEmail.split('@')[0].replace(/[._-]+/g, ' '),
+      email: cleanEmail,
+      role: 'admin',
+    })
   }
 
   const adminLogout = () => {

@@ -2,20 +2,20 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveApiConfig } from './apiConfig.js';
 
-test('uses the live API by default, including in development', () => {
+test('uses frontend-only mode', () => {
   assert.deepEqual(resolveApiConfig({ dev: true }), {
-    apiBaseUrl: 'http://localhost:5080',
-    demoMode: false,
+    apiBaseUrl: '',
+    demoMode: true,
   });
 });
 
-test('enables demo mode only when explicitly requested', () => {
+test('ignores legacy API configuration', () => {
   assert.deepEqual(resolveApiConfig({
     apiBaseUrl: 'https://api.example.test/',
     demoMode: 'true',
     dev: false,
   }), {
-    apiBaseUrl: 'https://api.example.test',
+    apiBaseUrl: '',
     demoMode: true,
   });
 });

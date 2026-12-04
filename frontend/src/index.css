@@ -280,6 +280,96 @@ img { display: block; max-width: 100%; }
   transition: opacity 0.2s ease;
 }
 .cart-drawer-overlay.open { opacity: 1; pointer-events: auto; }
+.logout-confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, .5);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.logout-confirmation-modal {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+.logout-confirmation-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--navy);
+  background: var(--content-bg);
+}
+.logout-confirmation-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 16px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--content-bg);
+}
+.logout-confirmation-modal h2 {
+  color: var(--navy);
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.logout-confirmation-modal p {
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.logout-confirmation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+.logout-confirmation-cancel,
+.logout-confirmation-confirm {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.logout-confirmation-cancel {
+  border: 1px solid var(--border);
+  color: var(--navy);
+  background: var(--content-bg);
+}
+.logout-confirmation-confirm {
+  border: 1px solid var(--primary);
+  color: #FFFFFF;
+  background: var(--primary);
+}
+.logout-confirmation-close:hover,
+.logout-confirmation-cancel:hover { background: var(--accent-soft); }
+.logout-confirmation-confirm:hover { background: var(--highlight); transform: translateY(-1px); }
+.logout-confirmation-close:focus-visible,
+.logout-confirmation-cancel:focus-visible,
+.logout-confirmation-confirm:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
 .cart-drawer {
   position: absolute; top: 0; right: 0; bottom: 0;
   width: min(400px, 100%);

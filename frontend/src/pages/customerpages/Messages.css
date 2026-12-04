@@ -1,42 +1,83 @@
-.messages-page.page {
-  width: 100%;
-  max-width: 1160px;
-  height: calc(100dvh - 54px);
-  min-height: 480px;
-  padding: 14px var(--page-gutter) 16px;
+.messages-floating-panel {
+  position: fixed;
+  top: 76px;
+  right: max(20px, calc((100vw - 1200px) / 2));
+  z-index: 145;
+  width: min(370px, calc(100vw - 28px));
+  height: min(520px, calc(100dvh - 100px));
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 18px 55px #18395f29;
 }
+
+.messages-panel-header {
+  min-height: 56px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface-2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.messages-panel-header.is-dragging { cursor: grabbing; }
+
+.messages-panel-header h1 {
+  margin: 0;
+  color: var(--ink-1);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.messages-panel-header button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--ink-3);
+}
+
+.messages-panel-header button:hover { background: var(--primary-light); }
 
 .messages-workspace {
   width: 100%;
-  height: 100%;
   min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 16px;
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
 .messages-inbox {
   min-width: 0;
-  padding: 20px 16px;
-  border-right: 1px solid var(--border);
+  max-height: 96px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-light);
   background: var(--surface);
 }
 
-.messages-inbox-title {
-  margin: 0 0 18px;
-  color: var(--ink-1);
-  font-size: 22px;
-  font-weight: 800;
-}
-
 .messages-conversation-card {
-  width: 100%;
-  min-width: 0;
+  width: 235px;
+  min-width: 210px;
+  max-width: 250px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -148,17 +189,18 @@
 .messages-chat {
   min-width: 0;
   min-height: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
   background: var(--surface);
 }
 
 .messages-chat-header {
-  min-height: 72px;
+  min-height: 62px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 20px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -184,7 +226,7 @@
   flex-direction: column;
   gap: 12px;
   overflow-y: auto;
-  padding: 20px;
+  padding: 14px;
 }
 
 .messages-empty {
@@ -314,31 +356,22 @@
 
 .messages-file-input { display: none; }
 
-@media (min-width: 641px) and (max-width: 759px) {
-  .messages-page.page { height: calc(100dvh - 122px); }
-}
-
 @media (max-width: 640px) {
-  .messages-page.page {
-    height: calc(100dvh - 54px);
+  .messages-floating-panel {
+    top: 68px;
+    right: 12px;
+    width: min(calc(100vw - 24px), 420px);
+    height: min(460px, calc(100dvh - 150px));
+    max-height: calc(100dvh - 150px);
     min-height: 0;
-    padding: 8px;
-  }
-
-  .messages-workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    border-radius: 13px;
   }
 
   .messages-inbox {
-    padding: 9px 11px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
+    max-height: 82px;
+    padding: 7px;
   }
 
-  .messages-inbox-title { margin-bottom: 7px; font-size: 18px; }
-  .messages-conversation-card { gap: 9px; padding: 6px 8px; }
+  .messages-conversation-card { width: 215px; min-width: 190px; gap: 8px; padding: 6px 8px; }
   .messages-owner-avatar { width: 38px; height: 38px; flex-basis: 38px; }
   .messages-owner-avatar svg { width: 21px; height: 21px; }
   .messages-chat-header { min-height: 60px; padding: 8px 12px; }

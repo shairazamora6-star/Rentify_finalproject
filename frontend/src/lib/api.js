@@ -2,8 +2,7 @@ import { mockItems } from '../data/mockData'
 import { resolveApiConfig } from './apiConfig'
 
 const appConfig = resolveApiConfig({
-  VITE_API_BASE_URL: import.meta.env?.VITE_API_BASE_URL,
-  VITE_DEMO_MODE: import.meta.env?.VITE_DEMO_MODE,
+  demoMode: true,
 })
 export const API_BASE_URL = appConfig.apiBaseUrl
 export const isDemoMode = appConfig.demoMode
@@ -154,43 +153,93 @@ async function mockApiFetch(url, options = {}) {
     return jsonResponse({ rentals }, 201)
   }
 
-  return jsonResponse({ error: 'This action is not available in frontend demo mode.' }, 501)
-}
-
-function resolveApiUrl(path) {
-  return /^https?:\/\//i.test(path)
-    ? path
-    : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
-}
-
-function getStoredToken() {
-  return (
-    localStorage.getItem('rentify_access_token') ||
-    sessionStorage.getItem('rentify_access_token') ||
-    null
-  )
-}
-
-export async function apiFetch(url, options = {}) {
-  if (isDemoMode) return mockApiFetch(url, options)
-
-  const method = (options.method || 'GET').toUpperCase()
-  const headers = new Headers(options.headers || {})
-  if (options.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json')
+  if (requestUrl.pathname === '/api/admin/bookings' && method === 'GET') {
+    return jsonResponse([
+      { id: 101, renterName: 'Dana Cruz', itemTitle: 'Canon EOS R5 Camera', startDate: '2026-12-05', endDate: '2026-12-08', status: 'active', paymentMethod: 'gcash', total: 135 },
+      { id: 102, renterName: 'Miguel Santos', itemTitle: 'PlayStation 5 Console', startDate: '2026-12-06', endDate: '2026-12-10', status: 'submitted', paymentMethod: 'cod', total: 100 },
+      { id: 103, renterName: 'Ana Reyes', itemTitle: 'DeWalt Drill Set', startDate: '2026-11-20', endDate: '2026-11-23', status: 'completed', paymentMethod: 'paymaya', total: 45 },
+    ])
   }
-  // Inject JWT Bearer token for authenticated requests
-  if (!headers.has('Authorization')) {
-    const token = getStoredToken()
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`)
+
+  if (/^\/api\/admin\/bookings\/\d+\/status$/.test(requestUrl.pathname) && method === 'PATCH') {
+    const id = Number(requestUrl.pathname.split('/')[4])
+    return jsonResponse({ id, renterName: 'Dana Cruz', itemTitle: 'Canon EOS R5 Camera', startDate: '2026-12-05', endDate: '2026-12-08', status: body.status || 'submitted', paymentMethod: 'gcash', total: 135 })
+  }
+
+  if (requestUrl.pathname === '/api/admin/customers' && method === 'GET') {
+    return jsonResponse([
+      { id: 1, name: 'Dana Cruz', email: 'dana@example.com', status: 'active', createdAt: '2026-11-10T08:00:00Z' },
+      { id: 2, name: 'Miguel Santos', email: 'miguel@example.com', status: 'active', createdAt: '2026-11-18T08:00:00Z' },
+      { id: 3, name: 'Ana Reyes', email: 'ana@example.com', status: 'inactive', createdAt: '2026-10-22T08:00:00Z' },
+    ])
+  }
+
+  if (/^\/api\/admin\/customers\/\d+\/status$/.test(requestUrl.pathname) && method === 'PATCH') {
+    const id = Number(requestUrl.pathname.split('/')[4])
+    return jsonResponse({ id, name: 'Dana Cruz', email: 'dana@example.com', status: body.status || 'active', createdAt: '2026-11-10T08:00:00Z' })
+  }
+
+  if (requestUrl.pathname === '/api/auth/csrf' && method === 'GET') {
+    return jsonResponse({ token: 'frontend-only' })
+  }
+
+  if (requestUrl.pathname === '/api/admin/items' && method === 'GET') {
+    return jsonResponse(mockItems.map(item => ({
+      ...item,
+      isActive: item.available !== false,
+      isFeatured: item.featured === true,
+    })))
+  }
+
+  if (requestUrl.pathname === '/api/admin/items' && method === 'POST') {
+    const item = {
+      id: Date.now(),
+      title: body.title || 'New Listing',
+      owner: body.owner || 'Sample Owner',
+      price: body.price || '0',
+      pricePeriod: body.pricePeriod || '/day',
+      isFeatured: false,
+      isActive: true,
+    }
+    return jsonResponse(item, 201)
+  }
+
+  if (requestUrl.pathname === '/api/messages' && method === 'GET') {
+    return jsonResponse({
+      conversations: [{
+        id: 1,
+        otherParticipantName: 'Rentify Owner',
+        lastMessage: 'Thanks! The item is available.',
+        unreadCount: 0,
+        ownerOnline: true,
+      }],
+    })
+  }
+
+  if (requestUrl.pathname === '/api/messages/conversations' && method === 'POST') {
+    return jsonResponse({ id: 1 })
+  }
+
+  if (/^\/api\/messages\/\d+$/.test(requestUrl.pathname)) {
+    const conversationId = Number(requestUrl.pathname.split('/').pop())
+    if (method === 'GET') {
+      return jsonResponse({
+        conversation: { id: conversationId, otherParticipantName: 'Rentify Owner', ownerOnline: true },
+        messages: [
+          { id: 1, sender: 'owner', text: 'Hello! How can I help?', createdAt: new Date().toISOString() },
+          { id: 2, sender: 'customer', text: 'Is this item available?', createdAt: new Date().toISOString() },
+          { id: 3, sender: 'owner', text: 'Thanks! The item is available.', createdAt: new Date().toISOString() },
+        ],
+      })
+    }
+    if (method === 'POST') {
+      return jsonResponse({ ok: true })
     }
   }
 
-  return fetch(resolveApiUrl(url), {
-    ...options,
-    method,
-    headers,
-    credentials: options.credentials || 'include',
-  })
+  return jsonResponse({ error: 'This action is not available in frontend demo mode.' }, 501)
+}
+
+export async function apiFetch(url, options = {}) {
+  return mockApiFetch(url, options)
 }

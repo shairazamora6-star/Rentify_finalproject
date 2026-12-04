@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, CheckCheck, CircleUserRound, Paperclip, Send } from 'lucide-react';
+import { Check, CheckCheck, CircleUserRound, Paperclip, Send, X } from 'lucide-react';
 import { apiFetch, isDemoMode } from '../../lib/api';
 import { useApp } from '../../contexts/AppContext';
+import useDraggablePanel from '../../hooks/useDraggablePanel';
 import './Messages.css';
 
 const OWNER_NAME = 'Rentify Owner';
@@ -24,9 +25,20 @@ async function readResponse(response, fallback) {
   return data;
 }
 
-export default function Messages() {
+export default function Messages({ isOpen, onClose }) {
   const { user, refreshUnreadMessageCount, messageError } = useApp();
   const isOwner = user?.role === 'Owner';
+  const {
+    panelRef,
+    positionStyle,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel,
+  } = useDraggablePanel({
+    storageKey: 'rentify_messages_panel_position',
+    isOpen,
+  });
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -110,6 +122,8 @@ export default function Messages() {
   }, [isOwner, loadThread]);
 
   useEffect(() => {
+    if (!isOpen) return undefined;
+
     loadInbox(true);
     if (isDemoMode) return undefined;
 
@@ -120,7 +134,7 @@ export default function Messages() {
       window.clearInterval(timer);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [loadInbox]);
+  }, [isOpen, loadInbox]);
 
   useEffect(() => {
     const thread = threadRef.current;
@@ -175,11 +189,30 @@ export default function Messages() {
     ? (isOwner ? activeConversation.otherParticipantName : OWNER_NAME)
     : (isOwner ? 'Select a conversation' : OWNER_NAME);
 
-  return (
-    <main className="page messages-page">
+  return isOpen ? (
+    <section
+      id="messages-floating-panel"
+      className="messages-floating-panel"
+      ref={panelRef}
+      style={positionStyle}
+      role="dialog"
+      aria-modal="false"
+      aria-label="Messages"
+    >
+      <header
+        className="messages-panel-header"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+      >
+        <h1>Messages</h1>
+        <button type="button" onClick={onClose} aria-label="Close messages">
+          <X size={19} />
+        </button>
+      </header>
       <div className="messages-workspace">
-        <aside className="messages-inbox" aria-label="Messages">
-          <h1 className="messages-inbox-title">Messages</h1>
+        {isOwner && <aside className="messages-inbox" aria-label="Conversations">
           {conversations.map((item) => {
             const unreadCount = Number.isInteger(item.unreadCount) ? item.unreadCount : 0;
             const itemOnline = item.ownerOnline === true;
@@ -217,7 +250,7 @@ export default function Messages() {
           {isOwner && conversations.length === 0 && !isLoading && !error && (
             <p className="messages-empty-inbox">Customer conversations will appear here.</p>
           )}
-        </aside>
+        </aside>}
 
         <section className="messages-chat" aria-label={`Conversation with ${conversationTitle}`}>
           <header className="messages-chat-header">
@@ -331,6 +364,6 @@ export default function Messages() {
           </form>
         </section>
       </div>
-    </main>
-  );
+    </section>
+  ) : null;
 }
