@@ -1,5 +1,5 @@
-import { mockItems } from '../data/mockData'
-import { resolveApiConfig } from './apiConfig'
+import { mockItems } from '../data/mockData.js'
+import { resolveApiConfig } from './apiConfig.js'
 
 const appConfig = resolveApiConfig({
   demoMode: true,
@@ -8,6 +8,8 @@ export const API_BASE_URL = appConfig.apiBaseUrl
 export const isDemoMode = appConfig.demoMode
 
 const demoUsersKey = 'rentify_demo_users'
+const demoRentalReviewsKey = 'rentify_demo_rental_reviews'
+const demoRefundRequestsKey = 'rentify_demo_refund_requests'
 const jsonResponse = (data, status = 200) => ({
   ok: status >= 200 && status < 300,
   status,
@@ -151,6 +153,121 @@ async function mockApiFetch(url, options = {}) {
       total: 0,
     }))
     return jsonResponse({ rentals }, 201)
+  }
+
+  if (requestUrl.pathname === '/api/rentals/reviews' && method === 'GET') {
+    const customerId = requestUrl.searchParams.get('customerId')
+    if (!customerId) return jsonResponse({ error: 'Customer ID is required' }, 400)
+    return jsonResponse(readStoredArray(demoRentalReviewsKey)
+      .filter(review => String(review.customerId) === customerId))
+  }
+
+  if (requestUrl.pathname === '/api/rentals/reviews' && method === 'POST') {
+    const { rentalId, customerId, rating } = body
+    const message = typeof body.message === 'string' ? body.message.trim() : ''
+    if (
+      rentalId === undefined || rentalId === null ||
+      customerId === undefined || customerId === null ||
+      !Number.isInteger(rating) || rating < 1 || rating > 5 ||
+      message.length > 500
+    ) {
+      return jsonResponse({ error: 'A rental, customer, valid rating, and message up to 500 characters are required' }, 400)
+    }
+
+    const reviews = readStoredArray(demoRentalReviewsKey)
+    if (reviews.some(review =>
+      String(review.rentalId) === String(rentalId) &&
+      String(review.customerId) === String(customerId)
+    )) {
+      return jsonResponse({ error: 'A review has already been submitted for this rental' }, 409)
+    }
+
+    const review = {
+      id: `RV-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      rentalId,
+      customerId,
+      rating,
+      message,
+      submittedAt: new Date().toISOString(),
+    }
+    localStorage.setItem(demoRentalReviewsKey, JSON.stringify([...reviews, review]))
+    return jsonResponse(review, 201)
+  }
+
+  if (requestUrl.pathname === '/api/rentals/refund-requests' && method === 'GET') {
+    const customerId = requestUrl.searchParams.get('customerId')
+    if (!customerId) return jsonResponse({ error: 'Customer ID is required' }, 400)
+    return jsonResponse(readStoredArray(demoRefundRequestsKey)
+      .filter(request => String(request.customerId) === customerId))
+  }
+
+  if (requestUrl.pathname === '/api/rentals/refund-requests' && method === 'POST') {
+    const { rentalId, customerId, productName } = body
+    const amount = Number(body.amount)
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : ''
+    const phoneNumber = typeof body.phoneNumber === 'string' ? body.phoneNumber.trim() : ''
+    const hasValidId = value => (typeof value === 'string' || typeof value === 'number') && String(value).trim() !== ''
+    if (
+      !hasValidId(rentalId) ||
+      !hasValidId(customerId) ||
+      typeof productName !== 'string' || !productName.trim() || productName.trim().length > 200 ||
+      body.amount === undefined || body.amount === null || body.amount === '' || !Number.isFinite(amount) || amount < 0 ||
+      !reason || reason.length > 160 ||
+      !phoneNumber || phoneNumber.length > 32
+    ) {
+      return jsonResponse({ error: 'A rental, customer, product, valid amount, reason, and phone number are required' }, 400)
+    }
+
+    const requests = readStoredArray(demoRefundRequestsKey)
+    if (requests.some(request =>
+      String(request.rentalId) === String(rentalId) &&
+      String(request.customerId) === String(customerId)
+    )) {
+      return jsonResponse({ error: 'A refund request already exists for this rental' }, 409)
+    }
+
+    const refundRequest = {
+      id: `RF-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      rentalId,
+      customerId,
+      customerName: typeof body.customerName === 'string' ? body.customerName.trim() : '',
+      customerEmail: typeof body.customerEmail === 'string' ? body.customerEmail.trim() : '',
+      productName: productName.trim(),
+      amount,
+      reason,
+      phoneNumber,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    }
+    localStorage.setItem(demoRefundRequestsKey, JSON.stringify([...requests, refundRequest]))
+    return jsonResponse(refundRequest, 201)
+  }
+
+  if (requestUrl.pathname === '/api/admin/refund-requests' && method === 'GET') {
+    return jsonResponse(readStoredArray(demoRefundRequestsKey))
+  }
+
+  const refundStatusMatch = requestUrl.pathname.match(/^\/api\/admin\/refund-requests\/([^/]+)\/status$/)
+  if (refundStatusMatch && method === 'PATCH') {
+    if (body.status !== 'approved' && body.status !== 'rejected') {
+      return jsonResponse({ error: 'Refund requests can only be approved or rejected' }, 400)
+    }
+    const refundRequestId = decodeURIComponent(refundStatusMatch[1])
+    const requests = readStoredArray(demoRefundRequestsKey)
+    const index = requests.findIndex(request => String(request.id) === refundRequestId)
+    if (index < 0) return jsonResponse({ error: 'Refund request not found' }, 404)
+    if (requests[index].status !== 'pending') {
+      return jsonResponse({ error: 'This refund request has already been reviewed' }, 409)
+    }
+
+    const updatedRequest = {
+      ...requests[index],
+      status: body.status,
+      reviewedAt: new Date().toISOString(),
+    }
+    requests[index] = updatedRequest
+    localStorage.setItem(demoRefundRequestsKey, JSON.stringify(requests))
+    return jsonResponse(updatedRequest)
   }
 
   if (requestUrl.pathname === '/api/admin/bookings' && method === 'GET') {

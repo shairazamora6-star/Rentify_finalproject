@@ -43,6 +43,10 @@ export default function AdminRentalRequests() {
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState('')
   const [updating, setUpdating]   = useState(null)
+  const [refundRequests, setRefundRequests] = useState([])
+  const [refundLoading, setRefundLoading] = useState(true)
+  const [refundError, setRefundError] = useState('')
+  const [updatingRefund, setUpdatingRefund] = useState(null)
 
   const fetchBookings = useCallback(async () => {
     setLoading(true)
@@ -59,6 +63,24 @@ export default function AdminRentalRequests() {
   }, [])
 
   useEffect(() => { fetchBookings() }, [fetchBookings])
+
+  const fetchRefundRequests = useCallback(async () => {
+    setRefundLoading(true)
+    setRefundError('')
+    try {
+      const response = await apiFetch('/api/admin/refund-requests')
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Failed to load refund requests')
+      if (!Array.isArray(data)) throw new Error('Refund request data is invalid')
+      setRefundRequests(data)
+    } catch (err) {
+      setRefundError(err.message || 'Could not load refund requests')
+    } finally {
+      setRefundLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { fetchRefundRequests() }, [fetchRefundRequests])
 
   async function updateStatus(id, newStatus) {
     setUpdating(id)
@@ -77,6 +99,27 @@ export default function AdminRentalRequests() {
       setError(err.message)
     } finally {
       setUpdating(null)
+    }
+  }
+
+  async function updateRefundStatus(id, status) {
+    setUpdatingRefund(id)
+    setRefundError('')
+    try {
+      const csrf = await apiFetch('/api/auth/csrf')
+      const { token } = await csrf.json()
+      const response = await apiFetch(`/api/admin/refund-requests/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+        body: JSON.stringify({ status }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Unable to update refund request')
+      setRefundRequests(previous => previous.map(request => request.id === id ? data : request))
+    } catch (err) {
+      setRefundError(err.message || 'Unable to update refund request')
+    } finally {
+      setUpdatingRefund(null)
     }
   }
 
@@ -252,6 +295,78 @@ export default function AdminRentalRequests() {
           </div>
         )}
       </div>
+
+      <section className="rr-main-card rr-refund-queue" aria-label="Refund requests for admin review">
+        <div className="rr-card-header rr-refund-queue-header">
+          <div>
+            <h2 className="rr-card-title">Refund Requests</h2>
+            <p className="rr-card-subtitle">Review customer requests for cancelled rentals.</p>
+          </div>
+          <button className="rr-filter-btn" onClick={fetchRefundRequests} disabled={refundLoading}>
+            <RefreshCw size={15} />
+            {refundLoading ? 'Loading…' : 'Refresh'}
+          </button>
+        </div>
+
+        {refundError && <div className="auth-error" style={{ margin: '12px 20px' }} role="alert">{refundError}</div>}
+
+        {refundLoading ? (
+          <div className="rr-empty"><Clock size={28} color="#CBD5E1" /><p>Loading refund requests…</p></div>
+        ) : refundRequests.length === 0 ? (
+          <div className="rr-empty"><CheckCircle2 size={36} color="#CBD5E1" /><p>No refund requests to review</p></div>
+        ) : (
+          <div className="rr-list">
+            {refundRequests.map(request => (
+              <article className="rr-request-card rr-refund-request-card" key={request.id}>
+                <div className="rr-item-top">
+                  <div className="rr-customer">
+                    <span className="rr-avatar" style={{ background: '#2563EB' }}>
+                      {initials(request.customerName || request.customerEmail || 'Customer')}
+                    </span>
+                    <div className="rr-customer-info">
+                      <p className="rr-customer-name">{request.customerName || `Customer ${request.customerId}`}</p>
+                      <p className="rr-item-name">{request.productName}</p>
+                    </div>
+                  </div>
+                  <div className="rr-meta-right">
+                    <span className="rr-price">{formatPHP(request.amount)}</span>
+                    <span className={`rr-status-badge rr-refund-status--${request.status}`}>
+                      {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rr-refund-details">
+                  <p><strong>Rental ID:</strong> {request.rentalId}</p>
+                  {request.customerEmail && <p><strong>Customer:</strong> {request.customerEmail}</p>}
+                  <p><strong>Phone:</strong> {request.phoneNumber}</p>
+                  <p><strong>Reason:</strong> {request.reason}</p>
+                  <p><strong>Submitted:</strong> {formatDate(request.createdAt)}</p>
+                </div>
+
+                {request.status === 'pending' ? (
+                  <div className="rr-actions">
+                    <button className="rr-btn-decline" disabled={updatingRefund === request.id}
+                      onClick={() => updateRefundStatus(request.id, 'rejected')}>
+                      <XCircle size={14} /> Reject
+                    </button>
+                    <button className="rr-btn-approve" disabled={updatingRefund === request.id}
+                      onClick={() => updateRefundStatus(request.id, 'approved')}>
+                      <CheckCircle2 size={14} />
+                      {updatingRefund === request.id ? 'Updating…' : 'Approve Request'}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="rr-refund-reviewed-note">
+                    {request.status === 'approved' ? 'Request approved for processing.' : 'Request rejected.'}
+                    {' '}No refund is issued automatically.
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Bottom panels */}
       <div className="rr-bottom-grid">

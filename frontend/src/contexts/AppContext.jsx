@@ -53,6 +53,15 @@ const readStoredRentals = () => {
     return [];
   }
 };
+const readStoredRentalUpdates = () => {
+  if (!isDemoMode) return {};
+  try {
+    const saved = JSON.parse(localStorage.getItem('rentify_demo_rental_updates') || '{}');
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  } catch {
+    return {};
+  }
+};
 const readStoredCart = () => {
   try {
     const saved = JSON.parse(localStorage.getItem('rentify_cart') || '[]');
@@ -70,7 +79,12 @@ export function AppProvider({ children }) {
   });
   const [favorites, setFavorites] = useState(readStoredFavorites);
   const [rentals, setRentals] = useState(() => [
-    ...(isDemoMode ? [...Object.values(mockRentals).flat(), ...readStoredRentals()] : []),
+    ...(isDemoMode
+      ? [...Object.values(mockRentals).flat(), ...readStoredRentals()].map(rental => ({
+        ...rental,
+        ...(readStoredRentalUpdates()[String(rental.id)] || {}),
+      }))
+      : []),
   ]);
   const [notifications, setNotifications] = useState(isDemoMode ? mockNotifications : []);
   const [items, setItems] = useState(isDemoMode ? mockItems : []);
@@ -258,6 +272,15 @@ export function AppProvider({ children }) {
       if (isDemoMode) {
         const demoRentals = next.filter(item => !Object.values(mockRentals).flat().some(sample => sample.id === item.id));
         localStorage.setItem('rentify_demo_rentals', JSON.stringify(demoRentals));
+        const storedUpdates = readStoredRentalUpdates();
+        const rental = next.find(item => String(item.id) === String(id));
+        if (rental) {
+          storedUpdates[String(id)] = {
+            ...storedUpdates[String(id)],
+            ...updates,
+          };
+          localStorage.setItem('rentify_demo_rental_updates', JSON.stringify(storedUpdates));
+        }
       }
       return next;
     });

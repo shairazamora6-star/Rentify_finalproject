@@ -1,9 +1,13 @@
-﻿import { useState, Fragment } from 'react';
-import { Clock, CheckCircle, XCircle, CalendarDays, RefreshCw, FileText, X, Eye, AlertCircle, Check } from 'lucide-react';
+import { useState, Fragment, useEffect } from 'react';
+import { Clock, CheckCircle, XCircle, CalendarDays, RefreshCw, FileText, Eye, AlertCircle, Check, Star } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
+import { apiFetch } from '../../lib/api';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 import BackButton from '../../components/BackButton';
+import RentifyModal from '../../components/RentifyModal';
 import { RENTAL_STATUS_STEPS } from '../../data/mockData';
+import ExtendRental from './ExtendRental';
 import './MyRentals.css';
 
 const tabs = [
@@ -17,13 +21,223 @@ const tabs = [
 
 export default function MyRentals() {
   const navigate = useNavigate();
-  const { rentals, items, updateRental } = useApp();
+  const { rentals, items, updateRental, user, addNotification } = useApp();
   const [activeTab, setActiveTab] = useState('active');
   const [confirmCancel, setConfirmCancel] = useState(null);
   const [cancellationReason, setCancellationReason] = useState('');
   const [receiptRental, setReceiptRental] = useState(null);
   const [statusModalRental, setStatusModalRental] = useState(null);
+  const [extendRentalId, setExtendRentalId] = useState(null);
+  const [reviewModalRental, setReviewModalRental] = useState(null);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewMessage, setReviewMessage] = useState('');
+  const [rentalReviews, setRentalReviews] = useState([]);
+  const [reviewLoadError, setReviewLoadError] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [refundRequests, setRefundRequests] = useState([]);
+  const [refundRequestsLoading, setRefundRequestsLoading] = useState(true);
+  const [refundRequestsLoadError, setRefundRequestsLoadError] = useState('');
+  const [refundModal, setRefundModal] = useState(null);
+  const [refundReason, setRefundReason] = useState('');
+  const [refundPhone, setRefundPhone] = useState('');
+  const [refundError, setRefundError] = useState('');
+  const [submittingRefund, setSubmittingRefund] = useState(false);
   const visibleRentals = rentals.filter(rental => rental.status === activeTab);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setRentalReviews([]);
+      return () => { active = false; };
+    }
+
+    setReviewLoadError('');
+    apiFetch(`/api/rentals/reviews?customerId=${encodeURIComponent(user.id)}`)
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Unable to load your rental reviews.'));
+        }
+        return response.json();
+      })
+      .then(reviews => {
+        if (!Array.isArray(reviews)) throw new Error('Saved review data is invalid.');
+        if (active) setRentalReviews(reviews);
+      })
+      .catch(error => {
+        if (active) setReviewLoadError(error.message || 'Unable to load your rental reviews.');
+      });
+
+    return () => { active = false; };
+  }, [user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    setRefundRequests([]);
+    setRefundRequestsLoadError('');
+    if (!user?.id) {
+      setRefundRequestsLoading(false);
+      return () => { active = false; };
+    }
+
+    setRefundRequestsLoading(true);
+    setRefundRequestsLoadError('');
+    apiFetch(`/api/rentals/refund-requests?customerId=${encodeURIComponent(user.id)}`)
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response, 'Unable to load your refund requests.'));
+        }
+        return response.json();
+      })
+      .then(requests => {
+        if (!Array.isArray(requests)) throw new Error('Saved refund request data is invalid.');
+        if (active) setRefundRequests(requests);
+      })
+      .catch(error => {
+        if (active) setRefundRequestsLoadError(error.message || 'Unable to load your refund requests.');
+      })
+      .finally(() => {
+        if (active) setRefundRequestsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const openReviewModal = rental => {
+    setReviewModalRental(rental);
+    setReviewRating(0);
+    setReviewMessage('');
+    setReviewError('');
+  };
+
+  const closeReviewModal = () => {
+    if (submittingReview) return;
+    setReviewModalRental(null);
+    setReviewError('');
+  };
+
+  const submitReview = async event => {
+    event.preventDefault();
+    if (!reviewModalRental) return;
+    if (reviewRating < 1 || reviewRating > 5) {
+      setReviewError('Select a star rating before submitting.');
+      return;
+    }
+    if (!user?.id) {
+      setReviewError('Sign in before submitting a review.');
+      return;
+    }
+    if (reviewModalRental.rated || reviewModalRental.review || rentalReviews.some(review =>
+      String(review.rentalId) === String(reviewModalRental.id)
+    )) {
+      setReviewError('A review has already been submitted for this rental.');
+      return;
+    }
+
+    setSubmittingReview(true);
+    setReviewError('');
+    try {
+      const response = await apiFetch('/api/rentals/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rentalId: reviewModalRental.id,
+          customerId: user.id,
+          rating: reviewRating,
+          message: reviewMessage.trim(),
+        }),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Unable to submit your review.'));
+      }
+
+      const savedReview = await response.json();
+      setRentalReviews(previous => [...previous, savedReview]);
+      updateRental(reviewModalRental.id, { rated: true });
+      addNotification({
+        type: 'review_submitted',
+        title: 'Review Submitted',
+        message: `Your rating for ${reviewModalRental.item} has been saved.`,
+      });
+      setReviewModalRental(null);
+    } catch (error) {
+      setReviewError(error.message || 'Unable to submit your review.');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const openRefundModal = (rental, request = null) => {
+    setRefundModal({ rental, request });
+    setRefundReason('');
+    setRefundPhone(String(user?.phone || ''));
+    setRefundError('');
+  };
+
+  const closeRefundModal = () => {
+    if (submittingRefund) return;
+    setRefundModal(null);
+    setRefundError('');
+  };
+
+  const submitRefundRequest = async event => {
+    event.preventDefault();
+    if (!refundModal || refundModal.rental.status !== 'cancelled') {
+      setRefundError('Refund requests are available only for cancelled rentals.');
+      return;
+    }
+    if (!user?.id) {
+      setRefundError('Sign in before submitting a refund request.');
+      return;
+    }
+    if (!refundReason.trim()) {
+      setRefundError('Enter a reason for your refund request.');
+      return;
+    }
+    if (!refundPhone.trim()) {
+      setRefundError('Enter a phone number where the admin team can reach you.');
+      return;
+    }
+    if (refundRequests.some(request => String(request.rentalId) === String(refundModal.rental.id))) {
+      setRefundError('A refund request has already been submitted for this rental.');
+      return;
+    }
+
+    setSubmittingRefund(true);
+    setRefundError('');
+    try {
+      const response = await apiFetch('/api/rentals/refund-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rentalId: refundModal.rental.id,
+          customerId: user.id,
+          customerName: user.name || user.fullName || '',
+          customerEmail: user.email || '',
+          productName: refundModal.rental.item,
+          amount: refundModal.rental.total,
+          reason: refundReason.trim(),
+          phoneNumber: refundPhone.trim(),
+        }),
+      });
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response, 'Unable to submit your refund request.'));
+      }
+
+      const savedRequest = await response.json();
+      setRefundRequests(previous => [...previous, savedRequest]);
+      setRefundModal({ rental: refundModal.rental, request: savedRequest });
+      addNotification({
+        type: 'refund_request_submitted',
+        title: 'Refund Request Submitted',
+        message: `Your request for ${refundModal.rental.item} is pending admin review.`,
+      });
+    } catch (error) {
+      setRefundError(error.message || 'Unable to submit your refund request.');
+    } finally {
+      setSubmittingRefund(false);
+    }
+  };
 
   // Helper to get step index for a rental status
   const getStepIndex = (status) => {
@@ -75,207 +289,414 @@ export default function MyRentals() {
 
   const receiptDayCount = receiptRental ? daysBetween(receiptRental) : null;
   const receiptUnitPrice = receiptDayCount && receiptRental ? (receiptRental.total / receiptDayCount) : null;
+  const reviewRecord = reviewModalRental
+    ? rentalReviews.find(review => String(review.rentalId) === String(reviewModalRental.id)) || reviewModalRental.review || null
+    : null;
+  const isReviewReadOnly = Boolean(reviewModalRental && (reviewModalRental.rated || reviewRecord));
+  const refundModalRequest = refundModal
+    ? refundModal.request || refundRequests.find(request => String(request.rentalId) === String(refundModal.rental.id)) || null
+    : null;
 
   return (
     <div className="page my-rentals-page">
-      <section className="home-section my-rentals-panel" aria-label="My Rentals">
-        <header className="my-rentals-header">
-          <div className="my-rentals-title-row">
-            <BackButton label="Back to previous page" />
-            <h1>My Rentals</h1>
-          </div>
-        </header>
-
-        {/* Tabs */}
-        <div className="my-rental-tabs">
-          <div className="my-rental-tab-list" role="group" aria-label="Rental statuses">
-            {tabs.map(tab => {
-              const Icon = tab.icon;
-              const count = rentals.filter(rental => rental.status === tab.id).length;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  className={`my-rental-tab${isActive ? ' is-active' : ''}`}
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-pressed={isActive}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{tab.label}</span>
-                  {count > 0 && (
-                    <span className={`my-rental-tab-count${isActive ? ' is-active' : ''}`}>{count}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+      <header className="home-section my-rentals-header">
+        <div className="search-title-row my-rentals-title-row">
+          <BackButton label="Back to previous page" />
+          <h1>My Rentals</h1>
         </div>
+      </header>
+
+      <section className="home-section my-rentals-panel" aria-label="My Rentals">
+        {/* Tabs */}
+        <section className="home-section my-rentals-categories-panel" aria-label="Rental status categories">
+          <div className="my-rental-tabs">
+            <div className="my-rental-tab-list" role="group" aria-label="Rental statuses">
+              {tabs.map(tab => {
+                const Icon = tab.icon;
+                const count = rentals.filter(rental => rental.status === tab.id).length;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    className={`my-rental-tab${isActive ? ' is-active' : ''}`}
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-pressed={isActive}
+                  >
+                    <Icon aria-hidden="true" />
+                    <span>{tab.label}</span>
+                    {count > 0 && (
+                      <span className={`my-rental-tab-count${isActive ? ' is-active' : ''}`}>{count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
 
         {/* Content */}
-        <div className="my-rentals-content">
-        {visibleRentals.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-            <div style={{ fontSize: 56, marginBottom: 12 }}>
-              {activeTab === 'cancelled' ? '🚫' : activeTab === 'completed' ? '✅' : activeTab === 'submitted' ? '📝' : activeTab === 'under_review' ? '🔍' : activeTab === 'ready' ? '⏳' : '📦'}
-            </div>
-            <p style={{ color: 'var(--ink-1)', fontWeight: 700, fontSize: 16, marginBottom: 6 }}>No {activeTab} rentals</p>
-            <p style={{ color: 'var(--ink-4)', fontSize: 13, lineHeight: 1.6, maxWidth: 260, margin: '0 auto 20px' }}>
-              {activeTab === 'submitted' ? 'Your rental requests awaiting initial review will appear here'
-              : activeTab === 'under_review' ? 'Rentals being verified by our team will appear here'
-              : activeTab === 'ready' ? 'Items prepared for pickup will appear here'
-              : activeTab === 'active' || activeTab === 'upcoming' ? 'Browse items to make your first rental'
-              : 'Your completed rentals will appear here'}
-            </p>
-            {(activeTab === 'active' || activeTab === 'upcoming' || activeTab === 'submitted' || activeTab === 'under_review' || activeTab === 'ready') && (
-              <button onClick={() => navigate('/')} className="btn-outline" style={{ width: 'auto', padding: '12px 28px' }}>
-                Browse Items
-              </button>
+        <section className="home-section my-rentals-listings-panel" aria-label="Rental listings">
+          <div className="my-rentals-content">
+            {reviewLoadError && <p className="my-rental-review-error" role="alert">{reviewLoadError}</p>}
+            {refundRequestsLoadError && <p className="my-rental-review-error" role="alert">{refundRequestsLoadError}</p>}
+            {visibleRentals.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+                <div style={{ fontSize: 56, marginBottom: 12 }}>
+                  {activeTab === 'cancelled' ? '🚫' : activeTab === 'completed' ? '✅' : activeTab === 'submitted' ? '📝' : activeTab === 'under_review' ? '🔍' : activeTab === 'ready' ? '⏳' : '📦'}
+                </div>
+                <p style={{ color: 'var(--ink-1)', fontWeight: 700, fontSize: 16, marginBottom: 6 }}>No {activeTab} rentals</p>
+                <p style={{ color: 'var(--ink-4)', fontSize: 13, lineHeight: 1.6, maxWidth: 260, margin: '0 auto 20px' }}>
+                  {activeTab === 'submitted' ? 'Your rental requests awaiting initial review will appear here'
+                  : activeTab === 'under_review' ? 'Rentals being verified by our team will appear here'
+                  : activeTab === 'ready' ? 'Items prepared for pickup will appear here'
+                  : activeTab === 'active' || activeTab === 'upcoming' ? 'Browse items to make your first rental'
+                  : 'Your completed rentals will appear here'}
+                </p>
+                {(activeTab === 'active' || activeTab === 'upcoming' || activeTab === 'submitted' || activeTab === 'under_review' || activeTab === 'ready') && (
+                  <button onClick={() => navigate('/')} className="btn-outline" style={{ width: 'auto', padding: '12px 28px' }}>
+                    Browse Items
+                  </button>
+                )}
+              </div>
+            ) : (
+              visibleRentals.map(rental => {
+                const stepIndex = getStepIndex(rental.status);
+                const isCancelled = rental.status === 'cancelled';
+                const isInReview = rental.status === 'submitted' || rental.status === 'under_review';
+                const hasReview = Boolean(rental.rated || rental.review || rentalReviews.some(review => String(review.rentalId) === String(rental.id)));
+                const refundRequest = isCancelled
+                  ? refundRequests.find(request => String(request.rentalId) === String(rental.id))
+                  : null;
+
+                return (
+                  <article key={rental.id} className={`my-rental-card${isCancelled ? ' is-cancelled' : ''}`}>
+                    <div className="my-rental-product">
+                      <img src={rental.image} alt={rental.item}
+                        className="my-rental-image" />
+                      <div className="my-rental-product-info">
+                        <h2 className="my-rental-product-title">{rental.item}</h2>
+                        <div className="my-rental-dates">
+                          <CalendarDays size={15} aria-hidden="true" />
+                          <span>{rental.startDate} → {rental.endDate}</span>
+                        </div>
+                        <p className="my-rental-total">₱{rental.total}</p>
+                      </div>
+                    </div>
+
+                    <div className="my-rental-process">
+                      {isCancelled ? (
+                        <>
+                          <div className="my-rental-cancelled-status" role="status">
+                            <span className="my-rental-cancelled-badge">
+                              <XCircle size={15} aria-hidden="true" />
+                              Cancelled
+                            </span>
+                            <span className="my-rental-terminal-state">Terminal State</span>
+                          </div>
+                          <section className="my-rental-cancellation-details" aria-label="Cancellation details">
+                            <h3>Rental Details</h3>
+                            <dl>
+                              <div>
+                                <dt>Cancellation date</dt>
+                                <dd>{formatCancellationDate(rental.cancelledAt)}</dd>
+                              </div>
+                              <div>
+                                <dt>Reason</dt>
+                                <dd>{rental.cancellationReason || 'Not provided'}</dd>
+                              </div>
+                              <div>
+                                <dt>Rental period</dt>
+                                <dd>{rental.startDate} → {rental.endDate}</dd>
+                              </div>
+                              <div>
+                                <dt>Total charged</dt>
+                                <dd>₱{rental.total}</dd>
+                              </div>
+                              {refundRequest && (
+                                <div>
+                                  <dt>Refund request</dt>
+                                  <dd>
+                                    <span className={`my-rental-refund-status my-rental-refund-status--${refundRequest.status}`}>
+                                      {refundRequest.status.charAt(0).toUpperCase() + refundRequest.status.slice(1)}
+                                    </span>
+                                  </dd>
+                                </div>
+                              )}
+                            </dl>
+                          </section>
+                        </>
+                      ) : (
+                        <div className="my-rental-progress" role="group" aria-label="Rental progress">
+                          <div className="my-rental-progress-track" aria-hidden="true">
+                            {RENTAL_STATUS_STEPS.map((step, idx) => {
+                              const isDone = idx < stepIndex;
+                              const isCurrent = idx === stepIndex;
+                              return (
+                                <Fragment key={step}>
+                                  <span className={`my-rental-progress-dot${isDone ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}`} />
+                                  {idx < RENTAL_STATUS_STEPS.length - 1 && (
+                                    <span className={`my-rental-progress-connector${isDone ? ' is-done' : ''}`} />
+                                  )}
+                                </Fragment>
+                              );
+                            })}
+                          </div>
+                          <div className="my-rental-progress-labels" role="list">
+                            {RENTAL_STATUS_STEPS.map((step, idx) => (
+                              <span
+                                key={step}
+                                className={`my-rental-progress-label${idx < stepIndex ? ' is-done' : ''}${idx === stepIndex ? ' is-current' : ''}`}
+                                aria-current={idx === stepIndex ? 'step' : undefined}
+                                role="listitem"
+                              >
+                                {step}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="my-rental-actions">
+                        {isCancelled && (
+                          <button
+                            onClick={() => openRefundModal(rental, refundRequest)}
+                            className="my-rental-action my-rental-action--refund"
+                            disabled={refundRequestsLoading || !user?.id || Boolean(refundRequestsLoadError)}
+                          >
+                            {refundRequest ? <Eye size={14} /> : <FileText size={14} />}
+                            {refundRequest ? 'View Refund Request' : 'Request Refund'}
+                          </button>
+                        )}
+                        {rental.status === 'active' && rental.canExtend && (
+                          <button
+                            onClick={() => setExtendRentalId(rental.id)}
+                            className="my-rental-action my-rental-action--accent"
+                          >
+                            <RefreshCw size={14} /> Extend
+                          </button>
+                        )}
+                        {(rental.status === 'submitted' || rental.status === 'under_review' || rental.status === 'ready' || rental.status === 'active') && (
+                          <button
+                            onClick={() => navigate(`/item/${getItemId(rental)}`)}
+                            className="my-rental-action"
+                          >
+                            <FileText size={14} /> Details
+                          </button>
+                        )}
+                        {isInReview && (
+                          <button
+                            onClick={() => setStatusModalRental(rental)}
+                            className="my-rental-action my-rental-action--status"
+                          >
+                            <Eye size={14} /> View status
+                          </button>
+                        )}
+                        {rental.status === 'completed' && (
+                          <button
+                            onClick={() => openReviewModal(rental)}
+                            className="my-rental-action"
+                          >
+                            {hasReview ? 'View Review' : 'Leave Review'}
+                          </button>
+                        )}
+                        {rental.status === 'completed' && (
+                          <button
+                            onClick={() => setReceiptRental(rental)}
+                            className="my-rental-action my-rental-action--accent"
+                          >
+                            <FileText size={14} /> Receipt
+                          </button>
+                        )}
+                        {(rental.status === 'submitted' || rental.status === 'under_review' || rental.status === 'ready') && (
+                          <button
+                            onClick={() => {
+                              setCancellationReason('');
+                              setConfirmCancel(rental);
+                            }}
+                            className={`my-rental-action my-rental-action--danger${rental.status === 'active' ? ' is-active' : ''}`}
+                          >
+                            <XCircle size={14} /> Cancel
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
             )}
           </div>
-        ) : (
-          visibleRentals.map(rental => {
-            const stepIndex = getStepIndex(rental.status);
-            const isCancelled = rental.status === 'cancelled';
-            const isInReview = rental.status === 'submitted' || rental.status === 'under_review';
-
-            return (
-              <article key={rental.id} className={`my-rental-card${isCancelled ? ' is-cancelled' : ''}`}>
-                <div className="my-rental-product">
-                  <img src={rental.image} alt={rental.item}
-                    className="my-rental-image" />
-                  <div className="my-rental-product-info">
-                    <h2 className="my-rental-product-title">{rental.item}</h2>
-                    <div className="my-rental-dates">
-                      <CalendarDays size={15} aria-hidden="true" />
-                      <span>{rental.startDate} → {rental.endDate}</span>
-                    </div>
-                    <p className="my-rental-total">₱{rental.total}</p>
-                  </div>
-                </div>
-
-                <div className="my-rental-process">
-                  {isCancelled ? (
-                    <>
-                      <div className="my-rental-cancelled-status" role="status">
-                        <span className="my-rental-cancelled-badge">
-                          <XCircle size={15} aria-hidden="true" />
-                          Cancelled
-                        </span>
-                        <span className="my-rental-terminal-state">Terminal State</span>
-                      </div>
-                      <section className="my-rental-cancellation-details" aria-label="Cancellation details">
-                        <h3>Rental Details</h3>
-                        <dl>
-                          <div>
-                            <dt>Cancellation date</dt>
-                            <dd>{formatCancellationDate(rental.cancelledAt)}</dd>
-                          </div>
-                          <div>
-                            <dt>Reason</dt>
-                            <dd>{rental.cancellationReason || 'Not provided'}</dd>
-                          </div>
-                          <div>
-                            <dt>Rental period</dt>
-                            <dd>{rental.startDate} → {rental.endDate}</dd>
-                          </div>
-                          <div>
-                            <dt>Total charged</dt>
-                            <dd>₱{rental.total}</dd>
-                          </div>
-                        </dl>
-                      </section>
-                    </>
-                  ) : (
-                    <div className="my-rental-progress" role="group" aria-label="Rental progress">
-                      <div className="my-rental-progress-track" aria-hidden="true">
-                        {RENTAL_STATUS_STEPS.map((step, idx) => {
-                          const isDone = idx < stepIndex;
-                          const isCurrent = idx === stepIndex;
-                          return (
-                            <Fragment key={step}>
-                              <span className={`my-rental-progress-dot${isDone ? ' is-done' : ''}${isCurrent ? ' is-current' : ''}`} />
-                              {idx < RENTAL_STATUS_STEPS.length - 1 && (
-                                <span className={`my-rental-progress-connector${isDone ? ' is-done' : ''}`} />
-                              )}
-                            </Fragment>
-                          );
-                        })}
-                      </div>
-                      <div className="my-rental-progress-labels" role="list">
-                        {RENTAL_STATUS_STEPS.map((step, idx) => (
-                          <span
-                            key={step}
-                            className={`my-rental-progress-label${idx < stepIndex ? ' is-done' : ''}${idx === stepIndex ? ' is-current' : ''}`}
-                            aria-current={idx === stepIndex ? 'step' : undefined}
-                            role="listitem"
-                          >
-                            {step}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="my-rental-actions">
-                    {rental.status === 'active' && rental.canExtend && (
-                      <button
-                        onClick={() => navigate(`/extend-rental/${rental.id}`)}
-                        className="my-rental-action my-rental-action--accent"
-                      >
-                        <RefreshCw size={14} /> Extend
-                      </button>
-                    )}
-                    {(rental.status === 'submitted' || rental.status === 'under_review' || rental.status === 'ready' || rental.status === 'active') && (
-                      <button
-                        onClick={() => navigate(`/item/${getItemId(rental)}`)}
-                        className="my-rental-action"
-                      >
-                        <FileText size={14} /> Details
-                      </button>
-                    )}
-                    {isInReview && (
-                      <button
-                        onClick={() => setStatusModalRental(rental)}
-                        className="my-rental-action my-rental-action--status"
-                      >
-                        <Eye size={14} /> View status
-                      </button>
-                    )}
-                    {rental.status === 'completed' && !rental.rated && (
-                      <button
-                        onClick={() => navigate(`/return-review/${rental.id}`)}
-                        className="my-rental-action"
-                      >
-                        Leave Review
-                      </button>
-                    )}
-                    {rental.status === 'completed' && (
-                      <button
-                        onClick={() => setReceiptRental(rental)}
-                        className="my-rental-action my-rental-action--accent"
-                      >
-                        <FileText size={14} /> Receipt
-                      </button>
-                    )}
-                    {(rental.status === 'submitted' || rental.status === 'under_review' || rental.status === 'ready' || rental.status === 'active') && (
-                      <button
-                        onClick={() => {
-                          setCancellationReason('');
-                          setConfirmCancel(rental);
-                        }}
-                        className={`my-rental-action my-rental-action--danger${rental.status === 'active' ? ' is-active' : ''}`}
-                      >
-                        <XCircle size={14} /> Cancel
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })
-        )}
-      </div>
+        </section>
       </section>
+
+      {reviewModalRental && (
+        <RentifyModal
+          title={isReviewReadOnly ? 'Your Review' : 'Leave a Review'}
+          subtitle={reviewModalRental.item}
+          icon={Star}
+          onClose={closeReviewModal}
+          closeLabel="Close review"
+          closeDisabled={submittingReview}
+          maxWidth="440px"
+        >
+            {isReviewReadOnly ? (
+              reviewRecord ? (
+                <div className="my-rental-review-display">
+                  <div className="my-rental-review-stars" role="img" aria-label={`${reviewRecord.rating} out of 5 stars`}>
+                    {[1, 2, 3, 4, 5].map(star => (
+                      <Star
+                        key={star}
+                        size={28}
+                        fill={star <= reviewRecord.rating ? 'var(--rating-star)' : 'none'}
+                        stroke={star <= reviewRecord.rating ? 'var(--rating-star)' : 'var(--line-1)'}
+                      />
+                    ))}
+                  </div>
+                  {(reviewRecord.message || reviewRecord.text) && (
+                    <p className="my-rental-review-message">{reviewRecord.message || reviewRecord.text}</p>
+                  )}
+                  {reviewRecord.submittedAt && (
+                    <p className="my-rental-review-date">
+                      Submitted {new Date(reviewRecord.submittedAt).toLocaleDateString()}
+                    </p>
+                  )}
+                  <button type="button" className="my-rental-review-cancel" onClick={closeReviewModal}>Close</button>
+                </div>
+              ) : (
+                <div className="my-rental-review-display">
+                  <p className="my-rental-review-unavailable">
+                    This rental is marked as reviewed, but its saved star rating is unavailable.
+                  </p>
+                  <button type="button" className="my-rental-review-cancel" onClick={closeReviewModal}>Close</button>
+                </div>
+              )
+            ) : (
+              <form onSubmit={submitReview}>
+                <fieldset className="my-rental-rating-field">
+                  <legend>Star rating <span>(required)</span></legend>
+                  <div className="my-rental-review-stars">
+                    {[1, 2, 3, 4, 5].map(star => (
+                      <button
+                        key={star}
+                        type="button"
+                        aria-label={`Rate ${star} out of 5 stars`}
+                        aria-pressed={reviewRating === star}
+                        onClick={() => setReviewRating(star)}
+                      >
+                        <Star
+                          size={32}
+                          fill={star <= reviewRating ? 'var(--rating-star)' : 'none'}
+                          stroke={star <= reviewRating ? 'var(--rating-star)' : 'var(--line-1)'}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                <label className="my-rental-review-message-field">
+                  <span>Your message <span>(optional)</span></span>
+                  <textarea
+                    value={reviewMessage}
+                    onChange={event => setReviewMessage(event.target.value)}
+                    maxLength={500}
+                    rows={4}
+                    placeholder="Share a comment about your experience."
+                  />
+                </label>
+
+                {reviewError && <p className="my-rental-review-error" role="alert">{reviewError}</p>}
+
+                <div className="my-rental-review-actions">
+                  <button type="button" className="my-rental-review-cancel" onClick={closeReviewModal} disabled={submittingReview}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="my-rental-review-submit" disabled={!reviewRating || submittingReview}>
+                    {submittingReview ? 'Submitting…' : 'Submit Review'}
+                  </button>
+                </div>
+              </form>
+            )}
+        </RentifyModal>
+      )}
+
+      {refundModal && (
+        <RentifyModal
+          title={refundModalRequest ? 'Refund Request' : 'Request a Refund'}
+          subtitle={refundModal.rental.item}
+          icon={FileText}
+          onClose={closeRefundModal}
+          closeLabel="Close refund request"
+          closeDisabled={submittingRefund}
+          maxWidth="480px"
+        >
+            {refundModalRequest ? (
+              <div className="my-rental-review-display">
+                <div className="my-rental-refund-status-panel">
+                  <span>Status</span>
+                  <strong className={`my-rental-refund-status my-rental-refund-status--${refundModalRequest.status}`}>
+                    {refundModalRequest.status.charAt(0).toUpperCase() + refundModalRequest.status.slice(1)}
+                  </strong>
+                </div>
+                <p><strong>Rental amount:</strong> ₱{refundModalRequest.amount}</p>
+                <p><strong>Reason:</strong> {refundModalRequest.reason}</p>
+                <p><strong>Phone number:</strong> {refundModalRequest.phoneNumber}</p>
+                {refundModalRequest.description && <p className="my-rental-review-message">{refundModalRequest.description}</p>}
+                {refundModalRequest.createdAt && (
+                  <p className="my-rental-review-date">
+                    Submitted {new Date(refundModalRequest.createdAt).toLocaleDateString()}
+                  </p>
+                )}
+                <p className="my-rental-review-unavailable">Your request is for admin review. No refund is issued automatically.</p>
+                <button type="button" className="my-rental-review-cancel" onClick={closeRefundModal}>Close</button>
+              </div>
+            ) : (
+              <form onSubmit={submitRefundRequest}>
+                <div className="my-rental-refund-summary">
+                  <div><span>Product</span><strong>{refundModal.rental.item}</strong></div>
+                  <div><span>Rental amount</span><strong>₱{refundModal.rental.total}</strong></div>
+                </div>
+
+                <label className="my-rental-review-message-field">
+                  <span>Reason for requesting a refund</span>
+                  <textarea
+                    value={refundReason}
+                    onChange={event => setRefundReason(event.target.value)}
+                    maxLength={160}
+                    rows={2}
+                    required
+                    placeholder="Briefly explain why you are requesting a refund."
+                  />
+                </label>
+
+                <section className="my-rental-refund-contact" aria-labelledby="refund-contact-title">
+                  <h3 id="refund-contact-title">Contact Information</h3>
+                  <div className="my-rental-review-message-field">
+                    <input
+                      type="tel"
+                      aria-label="Phone Number"
+                      value={refundPhone}
+                      onChange={event => setRefundPhone(event.target.value)}
+                      maxLength={32}
+                      autoComplete="tel"
+                      required
+                      placeholder="Enter your phone number"
+                    />
+                  </div>
+                </section>
+
+                {refundError && <p className="my-rental-review-error" role="alert">{refundError}</p>}
+
+                <div className="my-rental-review-actions">
+                  <button type="button" className="my-rental-review-cancel" onClick={closeRefundModal} disabled={submittingRefund}>
+                    Close
+                  </button>
+                  <button type="submit" className="my-rental-review-submit" disabled={submittingRefund || !refundReason.trim() || !refundPhone.trim()}>
+                    {submittingRefund ? 'Submitting…' : 'Submit Refund Request'}
+                  </button>
+                </div>
+              </form>
+            )}
+        </RentifyModal>
+      )}
 
       {/* Cancel confirmation */}
       {confirmCancel && (
@@ -336,42 +757,24 @@ export default function MyRentals() {
           ? 'Rental teams typically complete review within 1 business day. You’ll be notified once it’s approved.'
           : 'Our team is verifying availability and preparing the item for pickup. Expect an update within 1 business day.';
         return (
-          <div style={{
-            position: 'fixed', inset: 0, zIndex: 100,
-            background: 'rgba(15,23,42,0.55)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-          }} onClick={() => setStatusModalRental(null)}>
-            <div onClick={e => e.stopPropagation()} style={{
-              background: 'var(--surface)', borderRadius: 18, maxWidth: 380, width: '100%',
-              boxShadow: 'var(--shadow-lg)', border: '1px solid var(--line-1)', overflow: 'hidden',
-            }}>
-              <div style={{
-                padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                background: 'var(--surface-2)', borderBottom: '1px solid var(--line-1)',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Eye size={16} color="var(--accent)" />
-                  <span style={{ fontWeight: 800, fontSize: 14, color: 'var(--ink-1)' }}>Rental status</span>
-                </div>
-                <button onClick={() => setStatusModalRental(null)} aria-label="Close status"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--line-1)', transition: 'all 0.15s' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; e.currentTarget.style.background = 'var(--surface-2)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = ''; }}>
-                  <X size={14} color="var(--ink-4)" />
-                </button>
-              </div>
-              <div style={{ padding: 20 }}>
+          <RentifyModal
+            title="Rental status"
+            subtitle={`Rental #${statusModalRental.id} · ${statusModalRental.startDate} → ${statusModalRental.endDate}`}
+            icon={Eye}
+            onClose={() => setStatusModalRental(null)}
+            closeLabel="Close rental status"
+            maxWidth="430px"
+          >
                 <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
                   <img src={statusModalRental.image} alt={statusModalRental.item}
                     style={{ width: 64, height: 64, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 2 }}>{statusModalRental.item}</div>
-                    <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>Rental #{statusModalRental.id} · {statusModalRental.startDate} → {statusModalRental.endDate}</div>
                   </div>
                 </div>
 
                 {/* Progress timeline */}
-                <div style={{ border: '1px dashed var(--line-2)', borderRadius: 12, padding: '14px', marginBottom: 16 }}>
+                <div style={{ border: '1px solid var(--accent-line)', background: 'var(--accent-softer)', borderRadius: 12, padding: '14px', marginBottom: 16 }}>
                   <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 12 }}>Progress timeline</p>
                   <div style={{ display: 'grid', gap: 10 }}>
                     {RENTAL_STATUS_STEPS.map((step, idx) => {
@@ -410,57 +813,31 @@ export default function MyRentals() {
                   </div>
                 </div>
 
-                <button onClick={() => setStatusModalRental(null)} style={{
-                  width: '100%', marginTop: 18, padding: '10px', borderRadius: 10,
-                  border: '1.5px solid var(--line-1)', background: 'var(--surface)',
-                  color: 'var(--ink-1)', fontSize: 13, fontWeight: 600,
-                  transition: 'all 0.15s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; e.currentTarget.style.background = 'var(--surface-2)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = ''; }}
-                >Got it</button>
-              </div>
-            </div>
-          </div>
+                <button className="my-rental-review-cancel my-rental-modal-secondary my-rental-modal-full-width" onClick={() => setStatusModalRental(null)}>
+                  Got it
+                </button>
+          </RentifyModal>
         );
       })()}
 
       {/* Receipt modal */}
       {receiptRental && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 100,
-          background: 'rgba(15,23,42,0.55)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-        }} onClick={() => setReceiptRental(null)}>
-          <div onClick={e => e.stopPropagation()} style={{
-            background: 'var(--surface)', borderRadius: 18, maxWidth: 380, width: '100%',
-            boxShadow: 'var(--shadow-lg)', border: '1px solid var(--line-1)', overflow: 'hidden',
-          }}>
-            <div style={{
-              padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              background: 'var(--surface-2)', borderBottom: '1px solid var(--line-1)',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <FileText size={16} color="var(--accent)" />
-                <span style={{ fontWeight: 800, fontSize: 14, color: 'var(--ink-1)' }}>Rental receipt</span>
-              </div>
-              <button onClick={() => setReceiptRental(null)} aria-label="Close receipt"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--line-1)', transition: 'all 0.15s' }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; e.currentTarget.style.background = 'var(--surface-2)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = ''; }}>
-                <X size={14} color="var(--ink-4)" />
-              </button>
-            </div>
-            <div style={{ padding: 20 }}>
+        <RentifyModal
+          title="Rental receipt"
+          subtitle={`Rental #${receiptRental.id} · Proof of rental`}
+          icon={FileText}
+          onClose={() => setReceiptRental(null)}
+          closeLabel="Close receipt"
+          maxWidth="430px"
+        >
               <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
                 <img src={receiptRental.image} alt={receiptRental.item}
                   style={{ width: 64, height: 64, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 2 }}>{receiptRental.item}</div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-3)' }}>Rental #{receiptRental.id} · Proof of rental</div>
                 </div>
               </div>
-              <div style={{ border: '1px dashed var(--line-2)', borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'grid', gap: 8 }}>
+              <div style={{ border: '1px solid var(--accent-line)', background: 'var(--accent-softer)', borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'grid', gap: 8 }}>
                 {[
                   ['Period', `${receiptRental.startDate} → ${receiptRental.endDate}`],
                   ['Status', 'Completed ✓'],
@@ -481,18 +858,18 @@ export default function MyRentals() {
                   {receiptDayCount} day{receiptDayCount === 1 ? '' : 's'} × ₱{receiptUnitPrice.toFixed(2)}/day
                 </p>
               )}
-              <button onClick={() => setReceiptRental(null)} style={{
-                width: '100%', marginTop: 18, padding: '10px', borderRadius: 10,
-                border: '1.5px solid var(--line-1)', background: 'var(--surface)',
-                color: 'var(--ink-1)', fontSize: 13, fontWeight: 600,
-                transition: 'all 0.15s',
-              }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; e.currentTarget.style.background = 'var(--surface-2)'; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = ''; }}
-              >Close</button>
-            </div>
-          </div>
-        </div>
+              <button className="my-rental-review-cancel my-rental-modal-secondary my-rental-modal-full-width" onClick={() => setReceiptRental(null)}>
+                Close
+              </button>
+        </RentifyModal>
+      )}
+
+      {extendRentalId !== null && (
+        <ExtendRental
+          key={extendRentalId}
+          rentalId={extendRentalId}
+          onClose={() => setExtendRentalId(null)}
+        />
       )}
     </div>
   );

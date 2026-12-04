@@ -1,0 +1,35 @@
+.extend-rental-modal .rentify-modal-body { padding: 18px 22px 22px; }
+.extend-rental-steps {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--accent-line);
+}
+.extend-rental-body { min-width: 0; }
+.extend-rental-calendar-panel {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.extend-rental-calendar-panel h4 { color: var(--accent); }
+.extend-rental-calendar-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--accent-line);
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--accent-softer);
+}
+.extend-rental-calendar-close:hover { background: var(--accent-soft); }
+.extend-rental-modal .btn-outline,
+.extend-rental-modal .btn-primary { min-height: 42px; border-radius: 10px; }
+
+@media (max-width: 480px) {
+  .extend-rental-modal .rentify-modal-body { padding: 14px; }
+  .extend-rental-steps { margin-bottom: 14px; }
+  .extend-rental-calendar-panel { padding: 12px; }
+}
