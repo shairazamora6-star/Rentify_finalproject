@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { mockItems, mockNotifications, mockRentals } from '../data/mockData';
 import { apiFetch, isDemoMode } from '../lib/api';
 import { getApiErrorMessage } from '../lib/apiErrors';
@@ -216,9 +216,9 @@ export function AppProvider({ children }) {
     sessionStorage.removeItem('rentify_refresh_token');
   };
 
-  const addNotification = (notification) => {
+  const addNotification = useCallback((notification) => {
     setNotifications(prev => [{ id: Date.now(), read: false, ...notification }, ...prev]);
-  };
+  }, []);
 
   const deleteNotification = (id) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
@@ -266,7 +266,7 @@ export function AppProvider({ children }) {
     });
   };
 
-  const updateRental = (id, updates) => {
+  const updateRental = useCallback((id, updates) => {
     setRentals(prev => {
       const next = prev.map(r => r.id === id ? { ...r, ...updates } : r);
       if (isDemoMode) {
@@ -284,7 +284,7 @@ export function AppProvider({ children }) {
       }
       return next;
     });
-  };
+  }, []);
 
   const isFavorited = (id) => favorites.has(id);
 

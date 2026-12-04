@@ -13,6 +13,8 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
+import { getAdminExtensionRequests, reviewExtensionRequest } from '../../lib/extensionRequests'
+import { useApp } from '../../contexts/AppContext'
 import './AdminRentalRequests.css'
 
 // Map DB status → UI tab
@@ -32,11 +34,16 @@ function formatDate(dateStr) {
   return new Date(dateStr).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+function formatShortDate(dateStr) {
+  return new Date(`${dateStr}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
 function initials(name) {
   return (name || '').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
 }
 
 export default function AdminRentalRequests() {
+  const { rentals, updateRental, addNotification } = useApp()
   const [activeTab, setActiveTab] = useState('pending')
   const [search, setSearch]       = useState('')
   const [bookings, setBookings]   = useState([])
@@ -47,6 +54,10 @@ export default function AdminRentalRequests() {
   const [refundLoading, setRefundLoading] = useState(true)
   const [refundError, setRefundError] = useState('')
   const [updatingRefund, setUpdatingRefund] = useState(null)
+  const [extensionRequests, setExtensionRequests] = useState([])
+  const [extensionLoading, setExtensionLoading] = useState(true)
+  const [extensionError, setExtensionError] = useState('')
+  const [updatingExtension, setUpdatingExtension] = useState(null)
 
   const fetchBookings = useCallback(async () => {
     setLoading(true)
@@ -81,6 +92,62 @@ export default function AdminRentalRequests() {
   }, [])
 
   useEffect(() => { fetchRefundRequests() }, [fetchRefundRequests])
+
+  const fetchExtensionRequests = useCallback(() => {
+    setExtensionLoading(true)
+    setExtensionError('')
+    try {
+      setExtensionRequests(getAdminExtensionRequests())
+    } catch (err) {
+      setExtensionError(err.message || 'Could not load extension requests')
+    } finally {
+      setExtensionLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { fetchExtensionRequests() }, [fetchExtensionRequests])
+  useEffect(() => {
+    const handleStorage = event => {
+      if (event.key === 'rentify_demo_extension_requests') fetchExtensionRequests()
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
+  }, [fetchExtensionRequests])
+
+  function updateExtensionStatus(request, status) {
+    setUpdatingExtension(request.id)
+    setExtensionError('')
+    try {
+      const updatedRequest = reviewExtensionRequest(request.id, status)
+      setExtensionRequests(previous => previous.map(item => item.id === updatedRequest.id ? updatedRequest : item))
+      addNotification({
+        type: status === 'approved' ? 'extension_approved' : 'extension_rejected',
+        customerId: updatedRequest.customerId,
+        title: updatedRequest.customerNotification.title,
+        message: updatedRequest.customerNotification.message,
+      })
+      if (status === 'approved') {
+        const rental = rentals.find(item => String(item.id) === String(updatedRequest.rentalId))
+        if (rental) {
+          updateRental(rental.id, {
+            status: 'active',
+            endDate: formatShortDate(updatedRequest.requestedEndDate),
+            extendedEndDate: updatedRequest.requestedEndDate,
+            extensionStatus: 'approved',
+            extensionPending: false,
+            extended: true,
+          })
+        }
+      } else {
+        const rental = rentals.find(item => String(item.id) === String(updatedRequest.rentalId))
+        if (rental) updateRental(rental.id, { extensionStatus: 'rejected', extensionPending: false })
+      }
+    } catch (err) {
+      setExtensionError(err.message || 'Unable to update extension request')
+    } finally {
+      setUpdatingExtension(null)
+    }
+  }
 
   async function updateStatus(id, newStatus) {
     setUpdating(id)
@@ -360,6 +427,76 @@ export default function AdminRentalRequests() {
                   <p className="rr-refund-reviewed-note">
                     {request.status === 'approved' ? 'Request approved for processing.' : 'Request rejected.'}
                     {' '}No refund is issued automatically.
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="rr-main-card rr-extension-queue" aria-label="Extension requests for admin review">
+        <div className="rr-card-header rr-refund-queue-header">
+          <div>
+            <h2 className="rr-card-title">Extension Requests</h2>
+            <p className="rr-card-subtitle">Review requested rental date changes before they take effect.</p>
+          </div>
+          <button className="rr-filter-btn" onClick={fetchExtensionRequests} disabled={extensionLoading}>
+            <RefreshCw size={15} />
+            {extensionLoading ? 'Loading…' : 'Refresh'}
+          </button>
+        </div>
+
+        {extensionError && <div className="auth-error" style={{ margin: '12px 20px' }} role="alert">{extensionError}</div>}
+        {extensionLoading ? (
+          <div className="rr-empty"><Clock size={28} color="#CBD5E1" /><p>Loading extension requests…</p></div>
+        ) : extensionRequests.length === 0 ? (
+          <div className="rr-empty"><CheckCircle2 size={36} color="#CBD5E1" /><p>No extension requests to review</p></div>
+        ) : (
+          <div className="rr-list">
+            {extensionRequests.map(request => (
+              <article className="rr-request-card rr-extension-request-card" key={request.id}>
+                <div className="rr-item-top">
+                  <div className="rr-customer">
+                    <span className="rr-avatar" style={{ background: '#2563EB' }}>
+                      {initials(request.customerName || request.customerEmail || 'Customer')}
+                    </span>
+                    <div className="rr-customer-info">
+                      <p className="rr-customer-name">{request.customerName}</p>
+                      <p className="rr-item-name">{request.productName} · Rental #{request.rentalId}</p>
+                    </div>
+                  </div>
+                  <div className="rr-meta-right">
+                    <span className="rr-price">{formatPHP(request.additionalAmount)}</span>
+                    <span className={`rr-status-badge rr-extension-status--${request.status}`}>
+                      {request.status === 'pending' ? 'Pending Approval' : request.status}
+                    </span>
+                  </div>
+                </div>
+                <div className="rr-extension-details">
+                  <p><strong>Customer:</strong> {request.customerEmail}</p>
+                  <p><strong>Original rental:</strong> {formatDate(request.originalStartDate)} – {formatDate(request.originalEndDate)}</p>
+                  <p><strong>Requested extension:</strong> {formatDate(request.requestedStartDate)} – {formatDate(request.requestedEndDate)} ({request.extensionDays} days)</p>
+                  <p><strong>Additional payment:</strong> {formatPHP(request.additionalAmount)} <span>(rental {formatPHP(request.rentalAmount)} + fees and tax)</span></p>
+                  <p><strong>Payment method:</strong> {request.paymentMethod?.toUpperCase()}</p>
+                </div>
+                {request.status === 'pending' ? (
+                  <div className="rr-actions">
+                    <button className="rr-btn-decline" disabled={updatingExtension === request.id}
+                      onClick={() => updateExtensionStatus(request, 'rejected')}>
+                      <XCircle size={14} /> Reject
+                    </button>
+                    <button className="rr-btn-approve" disabled={updatingExtension === request.id}
+                      onClick={() => updateExtensionStatus(request, 'approved')}>
+                      <CheckCircle2 size={14} />
+                      {updatingExtension === request.id ? 'Updating…' : 'Approve Extension'}
+                    </button>
+                  </div>
+                ) : (
+                  <p className={`rr-extension-reviewed-note rr-extension-reviewed-note--${request.status}`}>
+                    {request.status === 'approved'
+                      ? `Approved. The existing rental now ends ${formatDate(request.requestedEndDate)}.`
+                      : `Rejected. The original rental end date remains ${formatDate(request.originalEndDate)}.`}
                   </p>
                 )}
               </article>

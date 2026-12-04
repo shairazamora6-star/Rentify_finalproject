@@ -3,14 +3,18 @@ const extensionRequestsKey = 'rentify_demo_extension_requests';
 const readRequests = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(extensionRequestsKey) || '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
+    if (!Array.isArray(saved)) throw new Error('Saved extension request data is invalid.');
+    return saved;
+  } catch (error) {
+    throw new Error(`Unable to read extension requests: ${error.message}`);
   }
 };
 
 const writeRequests = requests => {
   localStorage.setItem(extensionRequestsKey, JSON.stringify(requests));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('rentify:extension-requests-updated'));
+  }
 };
 
 const hasValidId = value =>
@@ -94,6 +98,7 @@ export function createExtensionRequest(input) {
     throw new Error('An extension request is already pending for this rental.');
   }
 
+  const createdAt = new Date().toISOString();
   const request = {
     id: `EX-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     rentalId,
@@ -112,7 +117,13 @@ export function createExtensionRequest(input) {
     additionalAmount: costs[3],
     paymentMethod,
     status: 'pending',
-    createdAt: new Date().toISOString(),
+    createdAt,
+    adminNotification: {
+      title: `Extension request: ${productName.trim()}`,
+      message: `${customerName.trim()} (${customerEmail.trim()}) requested ${extensionDays} additional day(s) for ${productName.trim()}. Original dates: ${originalStartDate}–${originalEndDate}. Requested dates: ${requestedStartDate}–${requestedEndDate}. Additional amount: ₱${costs[3].toFixed(2)}.`,
+      recipient: 'admin',
+      createdAt,
+    },
   };
   writeRequests([...requests, request]);
   return request;

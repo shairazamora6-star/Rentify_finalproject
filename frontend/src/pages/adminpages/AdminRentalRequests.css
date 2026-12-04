@@ -644,6 +644,37 @@
   font-size: 12px;
   line-height: 1.5;
 }
+.rr-extension-queue { margin-top: 20px; }
+.rr-extension-details {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  color: var(--ink-2);
+  background: var(--accent-softer);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.rr-extension-details strong { color: var(--ink-1); }
+.rr-extension-details span { color: var(--ink-3); }
+.rr-extension-status--pending { background: #FEF3C7; color: #B45309; }
+.rr-extension-status--approved { background: #D1FAE5; color: #065F46; }
+.rr-extension-status--rejected { background: #FEE2E2; color: #B91C1C; }
+.rr-extension-request-card:has(.rr-extension-status--approved)::before { background: #10B981; }
+.rr-extension-request-card:has(.rr-extension-status--rejected)::before { background: var(--danger); }
+.rr-extension-reviewed-note {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 8px;
+  color: var(--ink-3);
+  background: var(--accent-softer);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rr-extension-reviewed-note--rejected { color: #B91C1C; background: #FEF2F2; }
 [data-theme="dark"] .rr-refund-status--pending { background: #3D2B00; color: #FDE68A; }
 [data-theme="dark"] .rr-refund-status--approved { background: #052E16; color: #A7F3D0; }
 [data-theme="dark"] .rr-refund-status--rejected { background: #3D0A0A; color: #FCA5A5; }
@@ -732,6 +763,12 @@
   .rr-track-btn:hover { background: var(--accent-soft); }
   .rr-refund-details { border-color: var(--accent-line); background: var(--accent-softer); }
   .rr-refund-reviewed-note { color: var(--ink-3); background: var(--accent-softer); }
+  .rr-extension-details { border-color: var(--accent-line); background: var(--accent-softer); }
+  .rr-extension-status--pending { background: #3D2B00; color: #FDE68A; }
+  .rr-extension-status--approved { background: #052E16; color: #A7F3D0; }
+  .rr-extension-status--rejected { background: #3D0A0A; color: #FCA5A5; }
+  .rr-extension-reviewed-note { color: var(--ink-3); background: var(--accent-softer); }
+  .rr-extension-reviewed-note--rejected { color: #FCA5A5; background: #3D0A0A; }
 
   /* Info link */
   .rr-info-link { color: var(--accent); }

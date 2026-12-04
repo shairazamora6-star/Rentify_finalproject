@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Calendar, AlertCircle, CheckCircle, Loader2, Smartphone, Wallet, Truck, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, AlertCircle, CheckCircle, Loader2, Smartphone, Wallet, Truck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
 import RentifyModal from '../../components/RentifyModal';
@@ -42,6 +42,10 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
     return `${localDate.getFullYear()}-${String(localDate.getMonth() + 1).padStart(2, '0')}-${String(localDate.getDate()).padStart(2, '0')}`;
   };
   const fromDateInput = value => value ? new Date(`${value}T00:00:00`) : null;
+  const formatDateInput = value => {
+    const date = fromDateInput(value);
+    return date ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+  };
   const rentalStartDate = parseRentalDate(rental?.startDate);
   const rentalEndDate = parseRentalDate(rental?.endDate);
   const originalStartDate = toDateInput(rentalStartDate);
@@ -59,7 +63,6 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
       setSelecting('start');
     }
   // Initialize once for each selected rental; date edits should not reset the form.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, originalEndDate]);
 
   const totalDays = startDate && endDate
@@ -120,7 +123,14 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
   const paymentDetails = getPaymentDetails(paymentMethod);
 
   const handleExtend = async () => {
-    if (!rental || !item || !user?.id || !originalStartDate || !originalEndDate) return;
+    if (!user?.id) {
+      setSubmissionError('Sign in before submitting an extension request.');
+      return;
+    }
+    if (!rental || !item || !startDate || !endDate || totalDays <= 0 || !originalStartDate || !originalEndDate) {
+      setSubmissionError('Select valid extension dates before submitting.');
+      return;
+    }
     setProcessing(true);
     try {
       const extensionRequest = createExtensionRequest({
@@ -182,7 +192,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
       const isPast = date < minDate;
       const isStart = dateStr === startDate;
       const isEnd = dateStr === endDate;
-      const isInRange = startDate && endDate && date > new Date(startDate) && date < new Date(endDate);
+      const isInRange = startDate && endDate && date > fromDateInput(startDate) && date < fromDateInput(endDate);
       const isSelected = isStart || isEnd;
 
       days.push(
@@ -331,7 +341,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
             style={{ width: 60, height: 60, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ink-1)' }}>{item.title}</h3>
-            <p style={{ fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Current rental ends: {new Date(rental.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+            <p style={{ fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Current rental ends: {formatDateInput(originalEndDate)}</p>
           </div>
           <span style={{
             padding: '4px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700,
@@ -345,49 +355,68 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
           <div>
             <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Select Extension Dates</h3>
 
-            <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
-              <button
-                onClick={() => { setSelecting('start'); setShowCalendar(true); }}
-                style={{
-                  flex: 1, padding: '14px 16px', borderRadius: 12,
-                  border: `2px solid ${selecting === 'start' ? 'var(--accent)' : 'var(--line-1)'}`,
-                  background: 'var(--surface)', textAlign: 'left',
-                  transition: 'all 0.15s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = ''; }}
-              >
-                <p style={{ fontSize: 11, color: 'var(--ink-4)', textTransform: 'uppercase', marginBottom: 4 }}>Start Date</p>
-                <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--ink-1)' }}>
-                  {startDate ? new Date(startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Select'}
-                </p>
-              </button>
-              <button
-                onClick={() => { setSelecting('end'); setShowCalendar(true); }}
-                style={{
-                  flex: 1, padding: '14px 16px', borderRadius: 12,
-                  border: `2px solid ${selecting === 'end' ? 'var(--accent)' : 'var(--line-1)'}`,
-                  background: 'var(--surface)', textAlign: 'left',
-                  transition: 'all 0.15s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = ''; }}
-              >
-                <p style={{ fontSize: 11, color: 'var(--ink-4)', textTransform: 'uppercase', marginBottom: 4 }}>End Date</p>
-                <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--ink-1)' }}>
-                  {endDate ? new Date(endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Select'}
-                </p>
-              </button>
+            <div className="extend-rental-date-fields">
+              <label className="extend-rental-date-field">
+                <span>Start date</span>
+                <input
+                  type="date"
+                  value={startDate}
+                  min={originalEndDate}
+                  onFocus={() => {
+                    setSelecting('start');
+                    if (startDate) setCalendarMonth(fromDateInput(startDate));
+                  }}
+                  onChange={event => handleDateInputChange('start', event.target.value)}
+                  aria-label="Extension start date"
+                />
+              </label>
+              <label className="extend-rental-date-field">
+                <span>End date</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  min={startDate ? toDateInput(new Date(fromDateInput(startDate).getTime() + 86400000)) : originalEndDate}
+                  onFocus={() => {
+                    setSelecting('end');
+                    if (endDate) setCalendarMonth(fromDateInput(endDate));
+                  }}
+                  onChange={event => handleDateInputChange('end', event.target.value)}
+                  aria-label="Extension end date"
+                />
+              </label>
             </div>
+
+            <button
+              type="button"
+              className="extend-rental-open-calendar"
+              onClick={() => setShowCalendar(value => !value)}
+              aria-expanded={showCalendar}
+            >
+              <Calendar size={15} /> {showCalendar ? 'Close calendar' : `Choose ${selecting} date on calendar`}
+            </button>
 
             {showCalendar && (
               <div className="extend-rental-calendar-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                  <button
+                    className="extend-rental-calendar-close"
+                    onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}
+                    aria-label="Previous month"
+                    disabled={calendarMonth.getFullYear() < fromDateInput(originalEndDate)?.getFullYear()
+                      || (calendarMonth.getFullYear() === fromDateInput(originalEndDate)?.getFullYear()
+                        && calendarMonth.getMonth() <= fromDateInput(originalEndDate)?.getMonth())}
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
                   <h4 style={{ fontSize: 16, fontWeight: 700 }}>
                     {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                   </h4>
-                  <button className="extend-rental-calendar-close" onClick={() => setShowCalendar(false)} aria-label="Close date picker">
-                    <X size={18} />
+                  <button
+                    className="extend-rental-calendar-close"
+                    onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}
+                    aria-label="Next month"
+                  >
+                    <ChevronRight size={18} />
                   </button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 8 }}>
@@ -398,7 +427,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
                   {renderCalendar()}
                 </div>
-                <div style={{ height: 'env(safe-area-inset-bottom)' }} />
+                <button className="extend-rental-calendar-done" onClick={() => setShowCalendar(false)}>Done</button>
               </div>
             )}
 
@@ -414,6 +443,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
                 </p>
               </div>
             )}
+            {submissionError && <p className="extend-rental-error" role="alert">{submissionError}</p>}
 
             <button
               className="btn-primary"
@@ -437,11 +467,11 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
                 <span style={{ fontWeight: 600 }}>₱{totalPrice}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                <span style={{ color: 'var(--ink-3)' }}>Service fee (10%)</span>
+                <span style={{ color: 'var(--ink-3)' }}>{paymentMethod === 'cod' ? 'Delivery fee' : 'Service fee (10%)'}</span>
                 <span style={{ fontWeight: 600 }}>₱{paymentDetails.serviceFee.toFixed(2)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                <span style={{ color: 'var(--ink-3)' }}>Tax (8%)</span>
+                <span style={{ color: 'var(--ink-3)' }}>{paymentMethod === 'cod' ? 'Damage insurance (5%)' : 'Tax (8%)'}</span>
                 <span style={{ fontWeight: 600 }}>₱{paymentDetails.tax.toFixed(2)}</span>
               </div>
               <hr style={{ borderColor: 'var(--line-2)', margin: '12px 0' }} />
@@ -475,7 +505,7 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
                 style={{ width: 20, height: 20, accentColor: 'var(--accent)', marginTop: 2 }}
               />
               <span style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.5 }}>
-                I agree to the <a href="#" style={{ color: 'var(--accent)' }}>Rental Extension Terms</a> and authorize the additional charge.
+                I agree to the <a href="#" style={{ color: 'var(--accent)' }}>Rental Extension Terms</a>. Payment will be requested only if the extension is approved.
               </span>
             </label>
 
@@ -499,7 +529,6 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
               { id: 'gotyme', label: 'GoTyme', icon: <Wallet size={20} />, desc: 'Home delivery • 10% Service fee • 8% Tax' },
               { id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} />, desc: 'Face-to-face pickup • No delivery fee • 5% Damage Insurance' },
             ].map(method => {
-              const details = getPaymentDetails(method.id);
               return (
                 <button
                   key={method.id}
@@ -547,25 +576,26 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ color: 'var(--ink-3)' }}>
-                  {paymentMethod === 'cod' ? 'Damage Insurance (5%)' : 'Service fee (10%)'}
+                  {paymentMethod === 'cod' ? 'Delivery fee' : 'Service fee (10%)'}
                 </span>
                 <span style={{ fontWeight: 600 }}>₱{paymentDetails.serviceFee.toFixed(2)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ color: 'var(--ink-3)' }}>
-                  {paymentMethod === 'cod' ? 'Tax' : 'Tax (8%)'}
+                  {paymentMethod === 'cod' ? 'Damage insurance (5%)' : 'Tax (8%)'}
                 </span>
                 <span style={{ fontWeight: 600 }}>₱{paymentDetails.tax.toFixed(2)}</span>
               </div>
               <hr style={{ borderColor: 'var(--line-2)', margin: '12px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 16, fontWeight: 700 }}>Total to Pay</span>
+                <span style={{ fontSize: 16, fontWeight: 700 }}>Additional amount if approved</span>
                 <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>
                   ₱{paymentDetails.total.toFixed(2)}
                 </span>
               </div>
             </div>
 
+            {submissionError && <p className="extend-rental-error" role="alert">{submissionError}</p>}
             <button
               className="btn-primary"
               onClick={handleExtend}
@@ -575,9 +605,10 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
               {processing ? (
                 <> <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> Processing...</>
               ) : (
-                `Confirm & Pay ₱${paymentDetails.total.toFixed(2)}`
+                `Submit Extension Request · ₱${paymentDetails.total.toFixed(2)}`
               )}
             </button>
+            <p className="extend-rental-payment-note">No payment is collected before admin approval.</p>
 
             <style>{`
               @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
