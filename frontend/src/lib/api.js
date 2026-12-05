@@ -30,6 +30,55 @@ function getDemoUser(email) {
   return readStoredArray(demoUsersKey).find(user => user.email === normalizedEmail)
 }
 
+// ── Demo staff registry ───────────────────────────────────────────────────
+// Staff accounts are created and approved by an admin on the backend, and
+// sign in through /api/auth/staff-login with email + password + staff code.
+// Demo mode mirrors that with a local registry, seeded with one account.
+const demoStaffKey = 'rentify_demo_staff'
+const seededStaffRecord = { email: 'staff@rentify.com', code: 'STAFF-0001' }
+
+function readStoredStaff() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(demoStaffKey) || 'null')
+    if (Array.isArray(saved)) return saved
+  } catch { /* fall through to seed */ }
+  try {
+    localStorage.setItem(demoStaffKey, JSON.stringify([seededStaffRecord]))
+  } catch { /* storage unavailable */ }
+  return [seededStaffRecord]
+}
+
+export function getDemoStaffUser(email) {
+  const normalizedEmail = (email || '').trim().toLowerCase()
+  if (!normalizedEmail) return null
+  return readStoredStaff().find(staff => staff.email === normalizedEmail) || null
+}
+
+const staffCodeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+
+// Issues a staff account (email + unique 8-character code) in the local
+// registry. Codes drop ambiguous characters (I, L, O, 0, 1) so they read
+// cleanly in the code-delivery artifact — same format as admin approvals.
+export function createDemoStaffAccount({ name, email }) {
+  const normalizedEmail = (email || '').trim().toLowerCase()
+  if (!normalizedEmail) throw new Error('Email is required to create a staff account.')
+  const staff = readStoredStaff()
+  let code = ''
+  do {
+    code = Array.from({ length: 8 }, () => staffCodeAlphabet[
+      Math.floor(Math.random() * staffCodeAlphabet.length)
+    ]).join('')
+  } while (staff.some(record => String(record.code || '').toUpperCase() === code))
+  const record = { email: normalizedEmail, code, name: (name || '').trim() }
+  const index = staff.findIndex(existing => existing.email === normalizedEmail)
+  if (index >= 0) staff[index] = record
+  else staff.push(record)
+  try {
+    localStorage.setItem(demoStaffKey, JSON.stringify(staff))
+  } catch { /* storage unavailable */ }
+  return record
+}
+
 function getRecommendations(message) {
   const terms = message.toLowerCase().match(/[a-z0-9]+/g) || []
   const stopWords = new Set(['a', 'an', 'and', 'for', 'i', 'in', 'is', 'it', 'looking', 'need', 'of', 'or', 'rent', 'the', 'to', 'want', 'with'])
@@ -97,12 +146,20 @@ async function mockApiFetch(url, options = {}) {
   if (requestUrl.pathname === '/api/auth/login' && method === 'POST') {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
     const password = typeof body.password === 'string' ? body.password : ''
-    
-    // Accept ANY credentials in demo mode
+
+    // Accept ANY credentials in demo mode — staff accounts are the exception:
+    // they must sign in through /api/auth/staff-login with their staff code,
+    // mirroring the real backend rejecting admin/staff on customer login.
     if (!email) {
       return jsonResponse({ error: 'Email is required' }, 400)
     }
-    
+    if (getDemoStaffUser(email)) {
+      return jsonResponse({
+        error: 'This email belongs to an approved staff account. Use the staff sign-in with your staff code.',
+        staffAccount: true,
+      }, 403)
+    }
+
     const user = getDemoUser(email) || {
       id: Date.now(),
       name: email.split('@')[0].replace(/[._-]+/g, ' '),
@@ -111,6 +168,28 @@ async function mockApiFetch(url, options = {}) {
       avatar: email.slice(0, 2).toUpperCase(),
     }
     return jsonResponse({ user })
+  }
+
+  if (requestUrl.pathname === '/api/auth/staff-login' && method === 'POST') {
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const password = typeof body.password === 'string' ? body.password : ''
+    const staffCode = typeof body.staffCode === 'string' ? body.staffCode.trim() : ''
+    const staff = getDemoStaffUser(email)
+    if (!staff) {
+      return jsonResponse({ error: 'Invalid email or password' }, 400)
+    }
+    if (!password || staff.code.toUpperCase() !== staffCode.toUpperCase()) {
+      return jsonResponse({ error: 'Invalid staff code.' }, 400)
+    }
+    const user = {
+      id: Date.now(),
+      name: staff.name || 'Rentify Staff',
+      email: staff.email,
+      role: 'Staff',
+      location: 'San Francisco, CA',
+      avatar: staff.email.slice(0, 2).toUpperCase(),
+    }
+    return jsonResponse({ user, staff: true })
   }
 
   if (requestUrl.pathname === '/api/auth/admin-login' && method === 'POST') {
@@ -129,10 +208,29 @@ async function mockApiFetch(url, options = {}) {
   }
 
   if (requestUrl.pathname === '/api/auth/forgot-password' && method === 'POST') {
-    return jsonResponse({ message: 'Demo mode: no reset email was sent.' })
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    if (!email) return jsonResponse({ message: 'Email is required' }, 400)
+    return jsonResponse({ message: 'If that email exists, a reset code has been sent.' })
+  }
+
+  if (requestUrl.pathname === '/api/auth/verify-reset-code' && method === 'POST') {
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const code = typeof body.code === 'string' ? body.code.trim() : ''
+    if (!email || !/^\d{6}$/.test(code)) {
+      return jsonResponse({ message: 'Invalid or expired code.' }, 400)
+    }
+    // Demo mode never emails an OTP, so accept any 6-digit code and carry
+    // the pair through the session so the reset step can complete.
+    return jsonResponse({ message: 'Code verified. Proceed to reset your password.' })
   }
 
   if (requestUrl.pathname === '/api/auth/reset-password' && method === 'POST') {
+    const { code, newPassword, confirmPassword } = body
+    if (typeof code !== 'string' || code.length !== 6 ||
+      typeof newPassword !== 'string' || newPassword.length < 6 ||
+      newPassword !== confirmPassword) {
+      return jsonResponse({ message: 'Invalid or expired code.' }, 400)
+    }
     return jsonResponse({ message: 'Demo mode: the reset flow was previewed; no password was changed.' })
   }
 

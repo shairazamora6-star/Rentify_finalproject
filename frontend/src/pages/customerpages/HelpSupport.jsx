@@ -1,9 +1,39 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, LifeBuoy, MessageSquare, Phone, Mail, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronLeft, LifeBuoy, MessageSquare, Phone, Mail, FileText, ChevronDown, ChevronUp, SendHorizonal, CheckCircle2 } from 'lucide-react';
+import { useApp } from '../../contexts/AppContext';
+import { createCustomerComplaint } from '../../lib/staffMessages';
 
 export default function HelpSupport() {
   const navigate = useNavigate();
+  const { user, isLoggedIn } = useApp();
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+
+  const fileComplaint = (event) => {
+    event.preventDefault();
+    setSending(true);
+    setError('');
+    setSent(false);
+    try {
+      createCustomerComplaint({
+        customerName: user?.name || '',
+        customerEmail: user?.email || '',
+        subject: subject || 'Customer complaint',
+        message,
+      });
+      setSubject('');
+      setMessage('');
+      setSent(true);
+    } catch (err) {
+      setError(err.message || 'Could not send your message to the staff team.');
+    } finally {
+      setSending(false);
+    }
+  };
   const [faqs, setFaqs] = useState([
     {
       question: 'How do I create an account?',
@@ -131,6 +161,81 @@ export default function HelpSupport() {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Message the Staff Team */}
+      <div style={{ padding: '0 20px 24px' }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Message the Staff Team</h2>
+        <p style={{ fontSize: 14, color: 'var(--ink-3)', marginBottom: 16, lineHeight: 1.5 }}>
+          Having a problem with a rental? Send your complaint directly to the staff team and they&apos;ll reply right here.
+        </p>
+        {sent ? (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 10,
+            padding: '14px 16px', borderRadius: 'var(--radius-md)',
+            background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)',
+            color: 'var(--ink-1)', fontSize: 14, fontWeight: 500,
+          }}>
+            <CheckCircle2 size={20} color="#059669" />
+            <span>Sent! The staff team will reply as soon as they can.</span>
+          </div>
+        ) : !isLoggedIn ? (
+          <div style={{
+            padding: '16px', borderRadius: 'var(--radius-md)',
+            border: '1px dashed var(--line-1)', background: 'var(--surface)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+            fontSize: 14, color: 'var(--ink-2)',
+          }}>
+            <span>Sign in to send a complaint to the staff team.</span>
+            <button className="btn-primary" onClick={() => navigate('/login')}
+              style={{ padding: '10px 18px', borderRadius: 'var(--radius-sm)', fontWeight: 600 }}>
+              Sign in
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={fileComplaint} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <input
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="Subject (e.g. Damaged camera lens)"
+              maxLength={120}
+              style={{
+                width: '100%', boxSizing: 'border-box', padding: '12px 14px',
+                borderRadius: 'var(--radius-md)', border: '1px solid var(--line-1)',
+                background: 'var(--surface)', color: 'var(--ink-1)', fontSize: 14,
+              }}
+            />
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Describe what happened — a staff member will get back to you."
+              rows={4}
+              required
+              style={{
+                width: '100%', boxSizing: 'border-box', padding: '12px 14px',
+                borderRadius: 'var(--radius-md)', border: '1px solid var(--line-1)',
+                background: 'var(--surface)', color: 'var(--ink-1)', fontSize: 14,
+                resize: 'vertical', fontFamily: 'inherit',
+              }}
+            />
+            {error && <p style={{ fontSize: 13, color: 'var(--accent, #EF4444)', fontWeight: 500 }}>{error}</p>}
+            <button
+              type="submit"
+              disabled={sending || !message.trim()}
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                padding: '12px 20px', borderRadius: 'var(--radius-md)', border: 'none',
+                background: 'var(--accent)', color: '#fff', fontSize: 14, fontWeight: 600,
+                cursor: 'pointer', opacity: sending || !message.trim() ? 0.55 : 1,
+                alignSelf: 'flex-start',
+              }}
+            >
+              <SendHorizonal size={16} />
+              {sending ? 'Sending…' : 'Send to staff'}
+            </button>
+          </form>
+        )}
       </div>
 
       <div style={{ height: 100 }} />

@@ -503,7 +503,7 @@ const filteredListings = useMemo(() => {
             )}
           </div>
           <span className="ov-date">{today()}</span>
-          <button className="ov-add-btn" onClick={() => navigate('/admin/listings/new')}>
+          <button className="ov-add-btn" onClick={() => navigate('/staff/listings')}>
             <Plus size={16} />
             Add Item
           </button>
@@ -731,7 +731,7 @@ const filteredListings = useMemo(() => {
 
   <button
     className="ov-btn-review"
-    onClick={() => navigate('/admin/rental-requests')}
+    onClick={() => navigate('/staff/rental-requests')}
   >
     Review
   </button>
@@ -749,7 +749,7 @@ const filteredListings = useMemo(() => {
 
           <button
             className="ov-view-all-link"
-            onClick={() => navigate('/admin/rental-requests')}
+            onClick={() => navigate('/staff/rental-requests')}
           >
             View all rental requests
             <ChevronRight size={15} />
@@ -762,7 +762,7 @@ const filteredListings = useMemo(() => {
             <h2 className="ov-card-title">My Listings</h2>
             <button
               className="ov-manage-link"
-              onClick={() => navigate('/admin/listings')}
+              onClick={() => navigate('/staff/listings')}
             >
               Manage
             </button>
@@ -820,7 +820,7 @@ const filteredListings = useMemo(() => {
 
           <button
             className="ov-add-listing-btn"
-            onClick={() => navigate('/admin/listings/new')}
+            onClick={() => navigate('/staff/listings')}
           >
             <Plus size={15} />
             Add new item
@@ -953,7 +953,7 @@ const filteredListings = useMemo(() => {
               </div>
               <button
                 className="ov-track-btn"
-                onClick={() => navigate('/admin/active-tracking')}
+                onClick={() => navigate('/staff/active-tracking')}
               >
                 Track
               </button>

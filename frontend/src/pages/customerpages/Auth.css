@@ -206,6 +206,49 @@
 .auth-field label { color: var(--ink-2); font-size: 12px; font-weight: 650; }
 .auth-input-wrap { position: relative; }
 
+/* Hidden-by-default staff sign-in block: pops up below the password field
+   the moment the entered email matches an approved staff account. */
+@keyframes staff-code-pop-in {
+  0%   { opacity: 0; transform: translateY(-8px) scaleY(.9); }
+  60%  { opacity: 1; transform: translateY(2px) scaleY(1.02); }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+.staff-code-field {
+  grid-gap: 7px;
+  padding: 10px 0 2px;
+  border-top: 1px dashed var(--line-1);
+  animation: staff-code-pop-in .28s cubic-bezier(.34, 1.3, .64, 1) both;
+  transform-origin: top center;
+}
+
+/* No leading icon in this field, so drop the reserved icon padding. */
+.staff-code-field .auth-input { padding-left: 14px; }
+
+.staff-code-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.staff-code-eyebrow svg { width: 14px; height: 14px; }
+
+.staff-code-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-code-field { animation: none; }
+}
+
 .auth-input-wrap > svg {
   position: absolute;
   top: 50%;
@@ -511,6 +554,48 @@
      so sign-in and sign-up stay the same size when switching on small screens */
 }
 
+/* Customer | Staff role switch at the top of the sign-up form. Segmented
+   control sized like .auth-input (50px) so both roles share the same
+   account-creation layout. */
+.auth-role-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 50px;
+  padding: 5px;
+  gap: 5px;
+  border: 1px solid var(--line-1);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+
+.auth-role-switch-option {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: none;
+  border-radius: 8px;
+  color: var(--ink-3);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .16s, color .16s;
+}
+
+.auth-role-switch-option:hover { color: var(--accent); }
+
+.auth-role-switch-option.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* "Application Submitted!" modal content (staff path). */
+.auth-app-submitted { display: grid; gap: 10px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+.auth-app-submitted-email { font-size: 13px; color: var(--ink-1); }
+.auth-app-submitted-hint { color: var(--ink-3); font-size: 12px; }
+
 /* Dark theme overrides for Auth.css */
 [data-theme="dark"] .auth-shell { background: var(--bg); }
 [data-theme="dark"] .auth-main { background: var(--bg); }
@@ -580,3 +665,9 @@
   color: #1769D2;
 }
 [data-theme="dark"] .auth-product-copy small { color: #526780; }
+[data-theme="dark"] .auth-role-switch { background: #131F35; border-color: var(--line-1); }
+[data-theme="dark"] .auth-role-switch-option { color: var(--ink-3); }
+[data-theme="dark"] .auth-role-switch-option:hover { color: var(--accent); }
+[data-theme="dark"] .auth-role-switch-option.is-active { color: var(--accent); background: var(--accent-soft); }
+[data-theme="dark"] .auth-app-submitted { color: var(--ink-2); }
+[data-theme="dark"] .auth-app-submitted-email { color: var(--ink-1); }

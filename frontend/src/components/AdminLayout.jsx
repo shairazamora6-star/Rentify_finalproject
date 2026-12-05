@@ -2,11 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
-  ClipboardList,
-  CalendarCheck,
-  MapPin,
-  Package,
-  Tag,
+  ClipboardCheck,
   Wallet,
   BarChart2,
   Star,
@@ -25,25 +21,21 @@ import { useApp } from '../contexts/AppContext'
 import '../pages/adminpages/Admin.css'
 import RentifyLogo from './RentifyLogo'
 
-// ── Sidebar navigation (Customers, Owners, Account & Settings removed) ──
+// ── Sidebar navigation (rental ops + marketplace pages moved to /staff) ──
 const NAV_SECTIONS = [
   {
     label: 'Workspace',
     items: [
       { to: '/admin',                label: 'Overview',         Icon: LayoutDashboard, end: true },
-      { to: '/admin/rental-requests',label: 'Rental Requests',  Icon: ClipboardList },
-      { to: '/admin/bookings',       label: 'Bookings',         Icon: CalendarCheck },
-      { to: '/admin/active-tracking',label: 'Active Tracking',  Icon: MapPin },
     ],
   },
   {
-  label: 'Marketplace',
-  items: [
-    { to: '/admin/listings',   label: 'Listings',           Icon: Package },
-    { to: '/admin/categories', label: 'Categories & Search', Icon: Tag },
-    { to: '/admin/customers',  label: 'Customers',           Icon: Users },
-  ],
-},
+    label: 'Accounts',
+    items: [
+      { to: '/admin/applications',   label: 'Applications',     Icon: ClipboardCheck },
+      { to: '/admin/customers',      label: 'Customers',        Icon: Users },
+    ],
+  },
   {
     label: 'Business',
     items: [

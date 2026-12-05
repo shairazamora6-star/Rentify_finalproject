@@ -9,17 +9,21 @@ import Landing from './pages/customerpages/Landing'
 import RentalAssistant from './components/RentalAssistant'
 import AdminLogin from './pages/adminpages/AdminLogin'
 import AdminLayout from './components/AdminLayout'
+import StaffLayout from './components/StaffLayout'
 import AdminOverview from './pages/adminpages/AdminOverview'
 import AdminRentalRequests from './pages/adminpages/AdminRentalRequests'
+import AdminStaffApplications from './pages/adminpages/AdminStaffApplications'
 import AdminEarnings from './pages/adminpages/AdminEarnings'
 import AdminReviews from './pages/adminpages/AdminReviews'
 import AdminNotifications from './pages/adminpages/AdminNotifications'
+import StaffOverview from './pages/staffpages/StaffOverview'
+import StaffMessages from './pages/staffpages/StaffMessages'
+import StaffProfile from './pages/staffpages/StaffProfile'
 import Rentals from './pages/customerpages/Rentals'
 import Bookings from './pages/customerpages/Bookings'
 import Reports from './pages/customerpages/Reports'
 import Complaints from './pages/customerpages/Complaints'
 import Settings from './pages/customerpages/Settings'
-import AdminStub from './pages/adminpages/AdminStub'
 const Customers = lazy(() => import('./pages/Customers'))
 const ActiveTracking = lazy(() => import('./pages/ActiveTracking'))
 const CategoriesSearch = lazy(() => import('./pages/CategoriesSearch'))
@@ -57,10 +61,11 @@ const LegalPage = lazy(() => import('./pages/customerpages/LegalPage'))
 const AuthPage = lazy(() => import('./pages/customerpages/AuthPage'))
 const OwnerAuthPage = lazy(() => import('./pages/customerpages/OwnerAuthPage'))
 const ForgotPassword = lazy(() => import('./pages/customerpages/ForgotPassword'))
+const VerifyResetCode = lazy(() => import('./pages/customerpages/VerifyResetCode'))
 const ResetPassword = lazy(() => import('./pages/customerpages/ResetPassword'))
 const AdminProfileLazy = lazy(() => import('./pages/adminpages/AdminProfile'))
 
-const PUBLIC_ROUTES = ['/', '/login', '/register', '/owner/login', '/forgot-password', '/reset-password', '/landing']
+const PUBLIC_ROUTES = ['/', '/login', '/register', '/owner/login', '/forgot-password', '/verify-reset-code', '/reset-password', '/landing']
 
 function GetLayout({ children }) {
   const { isLoggedIn, cart, removeFromCart, logout, unreadMessageCount, theme, toggleTheme } = useApp()
@@ -238,8 +243,10 @@ function GetLayout({ children }) {
               <button className="app-topbar-icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
                 {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
               </button>
-              <button onClick={() => navigate('/login')}>Log in</button>
-              <button onClick={() => navigate('/register')}>Join</button>
+              <button className="app-topbar-login" onClick={() => navigate('/login')}>Log in</button>
+              <button className="app-topbar-join" onClick={() => navigate('/register')}>
+                Join <ArrowRight size={15} aria-hidden="true" />
+              </button>
             </>
           )}
         </div>
@@ -377,6 +384,7 @@ export default function App() {
             : <OwnerAuthPage />}
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/verify-reset-code" element={<VerifyResetCode />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/landing" element={isLoggedIn ? <Navigate to="/home" replace /> : <Landing />} />
         <Route path="/" element={isLoggedIn ? <Navigate to="/home" replace /> : <Landing />} />
@@ -418,21 +426,26 @@ export default function App() {
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminOverview />} />
-          <Route path="rental-requests" element={<AdminRentalRequests />} />
-          <Route path="active-tracking" element={<ActiveTracking />} />
-          <Route path="listings" element={<Rentals />} />
-          <Route path="listings/new" element={<AdminStub title="Add New Item" />} />
-          <Route path="categories" element={<CategoriesSearch />} />
+          <Route path="applications" element={<AdminStaffApplications />} />
           <Route path="customers" element={<Customers />} />
           <Route path="earnings" element={<AdminEarnings />} />
           <Route path="analytics" element={<Reports />} />
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="notifications" element={<AdminNotifications />} />
-          <Route path="bookings" element={<Bookings />} />
           <Route path="reports" element={<Reports />} />
           <Route path="complaints" element={<Complaints />} />
           <Route path="profile" element={<AdminProfileLazy />} />
           <Route path="settings" element={<Settings />} />
+        </Route>
+        <Route path="/staff" element={<StaffLayout />}>
+          <Route index element={<StaffOverview />} />
+          <Route path="rental-requests" element={<AdminRentalRequests />} />
+          <Route path="bookings" element={<Bookings />} />
+          <Route path="active-tracking" element={<ActiveTracking />} />
+          <Route path="listings" element={<Rentals />} />
+          <Route path="categories" element={<CategoriesSearch />} />
+          <Route path="messages" element={<StaffMessages />} />
+          <Route path="profile" element={<StaffProfile />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

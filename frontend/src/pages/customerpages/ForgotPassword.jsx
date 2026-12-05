@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import AuthLayout from '../../components/AuthLayout'
 import { apiFetch, isDemoMode } from '../../lib/api'
 
 export default function ForgotPassword() {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -22,8 +23,10 @@ export default function ForgotPassword() {
         body: JSON.stringify({ email: email.trim() }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Unable to request a password reset.')
-      setMessage(data.message)
+      if (!response.ok) throw new Error(data.message || data.error || 'Unable to request a password reset.')
+      setMessage(data.message || 'If that email exists, a reset code has been sent.')
+      // Demo mode sends no real email, so offer a shortcut straight to step 2.
+      if (isDemoMode) navigate(`/verify-reset-code?email=${encodeURIComponent(email.trim())}`)
     } catch (requestError) {
       setError(requestError.message || 'Unable to request a password reset. Please try again.')
     } finally {
@@ -34,7 +37,7 @@ export default function ForgotPassword() {
   return (
     <AuthLayout
       title="Reset your password"
-      description="Enter the email address on your account and we’ll send a reset link if it matches."
+      description="Enter the email address on your account and we’ll send a 6-digit code if it matches."
       footer={<>Remembered your password? <Link to="/login">Sign in</Link></>}
     >
       <form className="auth-form" onSubmit={submit}>
@@ -55,14 +58,9 @@ export default function ForgotPassword() {
           </div>
         </div>
         {error && <div className="auth-error" role="alert">{error}</div>}
-        {message && (
-          <div className="auth-success" role="status">
-            {message}
-            {isDemoMode && <><br /><Link to="/reset-password?token=demo">Preview the reset form</Link></>}
-          </div>
-        )}
+        {message && <div className="auth-success" role="status">{message}</div>}
         <button className="auth-submit" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Sending…' : 'Send reset link'}
+          {isSubmitting ? 'Sending…' : 'Send reset code'}
         </button>
       </form>
     </AuthLayout>

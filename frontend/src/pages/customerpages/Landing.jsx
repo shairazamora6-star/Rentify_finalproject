@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, Camera, ChevronRight, Clock3, Heart, MapPin, Menu, Moon, Search, ShieldCheck, Sparkles, Star, Sun, Truck, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, Camera, ChevronDown, ChevronRight, Clock3, Heart, MapPin, Menu, Moon, Search, ShieldCheck, Sparkles, Star, Sun, Truck, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import RentalAssistant from '../../components/RentalAssistant';
@@ -27,7 +27,6 @@ export default function Landing() {
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginMenuOpen, setLoginMenuOpen] = useState(false);
-  const [signupMenuOpen, setSignupMenuOpen] = useState(false);
 
   const search = (event) => {
     event.preventDefault();
@@ -39,7 +38,6 @@ export default function Landing() {
 
   const goRole = (path) => {
     setLoginMenuOpen(false);
-    setSignupMenuOpen(false);
     navigate(path);
   };
 
@@ -73,14 +71,14 @@ export default function Landing() {
           <div className="store-dropdown-wrap">
             <button
               className="store-signin"
-              onClick={() => { setLoginMenuOpen(open => !open); setSignupMenuOpen(false); }}
+              onClick={() => setLoginMenuOpen(open => !open)}
               aria-expanded={loginMenuOpen}
             >
-              Log in ▾
+              Log in <ChevronDown size={14} aria-hidden="true" />
             </button>
             {loginMenuOpen && (
               <div className="store-dropdown-menu">
-                <button onClick={() => goRole('/login')}>Customer Sign In</button>
+                <button onClick={() => goRole('/login')}>Sign In</button>
                 <button onClick={() => goRole('/admin/login')}>Admin Sign In</button>
               </div>
             )}
@@ -89,16 +87,10 @@ export default function Landing() {
           <div className="store-dropdown-wrap">
             <button
               className="store-join"
-              onClick={() => { setSignupMenuOpen(open => !open); setLoginMenuOpen(false); }}
-              aria-expanded={signupMenuOpen}
+              onClick={() => { setLoginMenuOpen(false); navigate('/register'); }}
             >
               Sign up <ArrowRight size={15} />
             </button>
-            {signupMenuOpen && (
-              <div className="store-dropdown-menu store-dropdown-menu-right">
-                <button onClick={() => goRole('/register')}>Customer Sign Up</button>
-              </div>
-            )}
           </div>
         </div>
         <button className="store-menu-button" onClick={() => setMenuOpen(open => !open)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>

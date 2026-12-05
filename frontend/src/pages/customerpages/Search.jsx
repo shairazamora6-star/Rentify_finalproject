@@ -68,6 +68,7 @@ export default function Search() {
               <input
                 type="number" min="0" value={maxPrice}
                 onChange={e => setMaxPrice(e.target.value)}
+                placeholder="e.g. 500"
                 className="search-filter-control"
               />
             </label>

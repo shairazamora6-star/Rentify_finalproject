@@ -164,6 +164,30 @@ export function AppProvider({ children }) {
     }
   };
 
+  // Staff sign-in: same credentials plus the admin-approved staff code.
+  // No demo fallback — a staff account only exists through this path.
+  const loginStaff = async ({ email, password, staffCode, remember = true }) => {
+    const response = await apiFetch('/api/auth/staff-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, staffCode }),
+    });
+    let data = {};
+    try { data = await response.json(); } catch { /* empty body */ }
+    if (!response.ok) throw new Error(data.error || data.message || 'Unable to sign in as staff.');
+    const resolvedUser = data.User ?? data.user;
+    if (!resolvedUser) throw new Error('Unable to sign in as staff.');
+    setUser({ ...resolvedUser, role: resolvedUser.role || 'Staff' });
+    setIsLoggedIn(true);
+    localStorage.removeItem('rentify_user');
+    sessionStorage.removeItem('rentify_user');
+    (remember ? localStorage : sessionStorage).setItem('rentify_user', JSON.stringify(resolvedUser));
+    if (resolvedUser.token || data.Token || data.token) {
+      (remember ? localStorage : sessionStorage).setItem('rentify_access_token', resolvedUser.token ?? data.Token ?? data.token);
+    }
+    upsertLoginLog(resolvedUser.email, 'lastLogin', new Date().toISOString());
+  };
+
   const updateUser = (updates) => {
     setUser(prev => {
       const next = { ...(prev || {}), ...updates };
@@ -309,7 +333,7 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, register, logout, items,
+      isLoggedIn, setIsLoggedIn, user, setUser, updateUser, login, loginStaff, register, logout, items,
       favorites, toggleFavorite, isFavorited,
       rentals, addRental, updateRental, notifications, addNotification, deleteNotification,
       markNotificationRead, markAllNotificationsRead, clearNotifications,
