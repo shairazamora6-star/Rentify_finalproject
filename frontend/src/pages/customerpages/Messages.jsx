@@ -5,7 +5,7 @@ import { useApp } from '../../contexts/AppContext';
 import useDraggablePanel from '../../hooks/useDraggablePanel';
 import './Messages.css';
 
-const OWNER_NAME = 'Rentify Owner';
+const OWNER_NAME = 'Rentify';
 const REFRESH_INTERVAL = 5000;
 
 function formatTime(value) {
@@ -114,7 +114,7 @@ export default function Messages({ isOpen, onClose }) {
       setError('');
     } catch (loadError) {
       setError(loadError.message || 'Unable to load your conversation.');
-      console.error('Unable to load Owner-Customer messages:', loadError);
+      console.error('Unable to load  messages:', loadError);
     } finally {
       inboxLoadingRef.current = false;
       if (showLoading) setIsLoading(false);
