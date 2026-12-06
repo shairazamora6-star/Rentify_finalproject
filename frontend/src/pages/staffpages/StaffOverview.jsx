@@ -11,13 +11,16 @@ import {
   AlertCircle,
   CheckCircle2,
   SendHorizonal,
+  MapPin,
+  Tag,
+  Calendar,
+  DollarSign,
 } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import { getStaffComplaintThreads } from '../../lib/staffMessages'
-import '../adminpages/AdminOverview.css'
 import './StaffOverview.css'
 
-// ─── Mock pending rental requests (mirrors the admin overview samples) ───
+// ─── Mock pending rental requests ──────────────────────────
 const PENDING_REQUESTS = [
   {
     id: 1,
@@ -30,6 +33,7 @@ const PENDING_REQUESTS = [
     duration: '5 days',
     price: 2225,
     timeAgo: '12m ago',
+    status: 'pending',
   },
   {
     id: 2,
@@ -42,6 +46,7 @@ const PENDING_REQUESTS = [
     duration: '3 days',
     price: 1200,
     timeAgo: '45m ago',
+    status: 'pending',
   },
   {
     id: 3,
@@ -54,6 +59,7 @@ const PENDING_REQUESTS = [
     duration: '4 days',
     price: 800,
     timeAgo: '2h ago',
+    status: 'pending',
   },
 ]
 
@@ -65,8 +71,7 @@ const timeAgoLabel = iso => {
   if (minutes < 60) return `${minutes}m ago`
   const hours = Math.floor(minutes / 60)
   if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
+  return `${Math.floor(hours / 24)}d ago`
 }
 
 export default function StaffOverview() {
@@ -75,147 +80,148 @@ export default function StaffOverview() {
   const [threads, setThreads] = useState([])
 
   const loadThreads = useCallback(() => {
-    try {
-      setThreads(getStaffComplaintThreads())
-    } catch {
-      setThreads([])
-    }
+    try { setThreads(getStaffComplaintThreads()) }
+    catch { setThreads([]) }
   }, [])
 
   useEffect(() => {
     loadThreads()
-    const handleUpdated = () => loadThreads()
-    window.addEventListener('storage', handleUpdated)
-    window.addEventListener('rentify:staff-messages-updated', handleUpdated)
+    window.addEventListener('storage', loadThreads)
+    window.addEventListener('rentify:staff-messages-updated', loadThreads)
     return () => {
-      window.removeEventListener('storage', handleUpdated)
-      window.removeEventListener('rentify:staff-messages-updated', handleUpdated)
+      window.removeEventListener('storage', loadThreads)
+      window.removeEventListener('rentify:staff-messages-updated', loadThreads)
     }
   }, [loadThreads])
 
-  const openThreads = useMemo(() => threads.filter(thread => thread.status === 'open'), [threads])
-  const activeRentals = rentals.filter(rental => rental.status === 'active' || rental.status === 'upcoming').length
+  const openThreads  = useMemo(() => threads.filter(t => t.status === 'open'), [threads])
+  const activeRentals = rentals.filter(r => r.status === 'active' || r.status === 'upcoming').length
+  const latestComplaints = openThreads.slice(0, 3)
 
   const stats = [
     {
-      key: 'complaints',
-      variant: 'orange',
-      icon: AlertCircle,
-      label: 'Open Complaints',
+      key: 'complaints', variant: 'orange',
+      icon: AlertCircle,  label: 'Open Complaints',
       value: openThreads.length,
-      change: openThreads.length > 0 ? 'needs a reply' : 'all caught up',
+      sub: openThreads.length > 0 ? 'Needs attention' : 'All caught up',
       to: '/staff/messages',
     },
     {
-      key: 'requests',
-      variant: 'blue',
-      icon: Clock,
-      label: 'Pending Requests',
+      key: 'requests', variant: 'blue',
+      icon: Clock,         label: 'Pending Requests',
       value: PENDING_REQUESTS.length,
-      change: 'awaiting review',
+      sub: 'Awaiting review',
       to: '/staff/rental-requests',
     },
     {
-      key: 'rentals',
-      variant: 'green',
-      icon: CalendarCheck,
-      label: 'Active Rentals',
+      key: 'rentals', variant: 'green',
+      icon: CalendarCheck, label: 'Active Rentals',
       value: activeRentals,
-      change: 'in progress now',
+      sub: 'In progress now',
       to: '/staff/bookings',
     },
     {
-      key: 'listings',
-      variant: 'violet',
-      icon: Package,
-      label: 'Listings',
+      key: 'listings', variant: 'violet',
+      icon: Package,       label: 'Listings',
       value: items.length,
-      change: 'on the marketplace',
+      sub: 'On marketplace',
       to: '/staff/listings',
     },
   ]
 
-  const latestComplaints = openThreads.slice(0, 3)
+  const quickLinks = [
+    { to: '/staff/rental-requests', label: 'Rental Requests',      desc: 'Review, approve or decline rental requests.',   Icon: Clock },
+    { to: '/staff/bookings',        label: 'Bookings',             desc: 'Upcoming and active rental bookings.',          Icon: CalendarCheck },
+    { to: '/staff/active-tracking', label: 'Active Tracking',      desc: 'Track items out in the wild right now.',        Icon: Navigation },
+    { to: '/staff/listings',        label: 'Listings',             desc: 'Browse and manage marketplace listings.',       Icon: Package },
+    { to: '/staff/categories',      label: 'Categories & Search',  desc: 'Organize categories and search.',               Icon: Tag },
+    { to: '/staff/messages',        label: 'Messages & Complaints',desc: `Answer customer complaints${openThreads.length ? ` (${openThreads.length} open)` : ''}.`, Icon: MessageSquare },
+  ]
 
   return (
-    <div className="ov-root">
+    <div className="so-root">
 
       {/* ── Page header ── */}
-      <div className="ov-header">
-        <div className="ov-header-left">
-          <h1 className="ov-title">Staff Dashboard</h1>
-          <p className="ov-subtitle">Welcome back, {user?.name ? user.name.split(' ')[0] : 'team'} — here is what needs your attention today.</p>
+      <div className="so-page-header">
+        <div>
+          <h1 className="so-page-title">Staff Dashboard</h1>
+          <p className="so-page-subtitle">
+            Welcome back, <strong>{user?.name ? user.name.split(' ')[0] : 'team'}</strong> — here is what needs your attention today.
+          </p>
         </div>
-        <div className="ov-header-right">
-          <span className="ov-date">{new Date().toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-          <button className="ov-add-btn" onClick={() => navigate('/staff/messages')}>
+        <div className="so-header-right">
+          <span className="so-date">
+            <Calendar size={13} />
+            {new Date().toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+          </span>
+          <button className="so-inbox-btn" onClick={() => navigate('/staff/messages')}>
             <MessageSquare size={15} />
-            {openThreads.length > 0 ? `${openThreads.length} complaint${openThreads.length === 1 ? '' : 's'} to answer` : 'No open complaints'}
+            {openThreads.length > 0
+              ? `${openThreads.length} open complaint${openThreads.length === 1 ? '' : 's'}`
+              : 'No open complaints'}
           </button>
         </div>
       </div>
 
       {/* ── Stat cards ── */}
-      <div className="ov-stats">
+      <div className="so-stats">
         {stats.map(stat => (
           <button
             key={stat.key}
-            className={`ov-stat-card ov-stat-${stat.variant} ov-stat-link`}
+            className={`so-stat-card so-stat-${stat.variant}`}
             onClick={() => navigate(stat.to)}
             aria-label={`Open ${stat.label}`}
           >
-            <div className="ov-stat-body">
-              <div className="ov-stat-top">
-                <span className="ov-stat-label">{stat.label}</span>
-                <span className={`ov-stat-icon ov-icon-${stat.variant}`}>
-                  <stat.icon size={18} />
-                </span>
-              </div>
-              <p className="ov-stat-value">{stat.value}</p>
-              <span className={`ov-stat-change muted`}>{stat.change}</span>
+            <div className="so-stat-top">
+              <span className="so-stat-label">{stat.label}</span>
+              <span className={`so-stat-icon so-icon-${stat.variant}`}>
+                <stat.icon size={18} />
+              </span>
             </div>
+            <div className="so-stat-value">{stat.value}</div>
+            <div className="so-stat-sub">{stat.sub}</div>
           </button>
         ))}
       </div>
 
-      {/* ── Mid grid: pending requests + recent complaints ── */}
-      <div className="ov-mid-grid">
+      {/* ── Mid grid: requests + complaints ── */}
+      <div className="so-mid-grid">
 
-        {/* Pending rental requests */}
-        <div className="ov-card ov-requests-card">
-          <div className="ov-card-header">
+        {/* Rental Requests */}
+        <div className="so-card">
+          <div className="so-card-header">
             <div>
-              <h2 className="ov-card-title">Rental Requests</h2>
-              <p className="ov-card-subtitle">Latest requests waiting for review.</p>
+              <h2 className="so-card-title">Rental Requests</h2>
+              <p className="so-card-subtitle">Latest requests waiting for review.</p>
             </div>
-            <button className="ov-manage-link" onClick={() => navigate('/staff/rental-requests')}>
-              View all
+            <button className="so-link-btn" onClick={() => navigate('/staff/rental-requests')}>
+              View all <ChevronRight size={14} />
             </button>
           </div>
-          <div className="ov-requests-list">
-            {PENDING_REQUESTS.map(request => (
-              <div className="ov-request-item" key={request.id}>
-                <div className="ov-request-top">
-                  <div className="ov-request-customer">
-                    <span className="ov-avatar" style={{ background: request.avatarColor }}>{request.avatar}</span>
-                    <div>
-                      <p className="ov-request-name">{request.customer}</p>
-                      <p className="ov-request-item-name">{request.item}</p>
-                    </div>
-                  </div>
-                  <div className="ov-request-meta">
-                    <span className="ov-request-price">${request.price.toLocaleString()}</span>
-                    <span className="ov-request-time">{request.timeAgo}</span>
+
+          <div className="so-requests-list">
+            {PENDING_REQUESTS.map(req => (
+              <div className="so-request-row" key={req.id}>
+                <span className="so-req-avatar" style={{ background: req.avatarColor }}>
+                  {req.avatar}
+                </span>
+                <div className="so-req-info">
+                  <p className="so-req-name">{req.customer}</p>
+                  <p className="so-req-item">{req.item}</p>
+                  <div className="so-req-chips">
+                    <span className="so-chip"><Clock size={11} />{req.duration}</span>
+                    <span className="so-chip"><Calendar size={11} />{req.date}</span>
+                    <span className="so-chip"><Tag size={11} />{req.category}</span>
                   </div>
                 </div>
-                <div className="ov-request-details">
-                  <span className="ov-request-detail-chip"><Clock size={12} /> {request.duration}</span>
-                  <span className="ov-request-detail-chip">{request.date}</span>
-                  <span className="ov-request-detail-chip">{request.category}</span>
-                </div>
-                <div className="ov-request-actions">
-                  <button className="ov-btn-review" onClick={() => navigate('/staff/rental-requests')}>
-                    Review <ChevronRight size={14} />
+                <div className="so-req-right">
+                  <span className="so-req-price">₱{req.price.toLocaleString()}</span>
+                  <span className="so-req-time">{req.timeAgo}</span>
+                  <button
+                    className="so-review-btn"
+                    onClick={() => navigate('/staff/rental-requests')}
+                  >
+                    Review
                   </button>
                 </div>
               </div>
@@ -223,43 +229,48 @@ export default function StaffOverview() {
           </div>
         </div>
 
-        {/* Recent complaints (live from the messaging layer) */}
-        <div className="ov-card ov-listings-card">
-          <div className="ov-card-header">
+        {/* Recent Complaints */}
+        <div className="so-card">
+          <div className="so-card-header">
             <div>
-              <h2 className="ov-card-title">Recent Complaints</h2>
-              <p className="ov-card-subtitle">Customers reaching out through the staff inbox.</p>
+              <h2 className="so-card-title">Recent Complaints</h2>
+              <p className="so-card-subtitle">Customers reaching out through the inbox.</p>
             </div>
-            <button className="ov-manage-link" onClick={() => navigate('/staff/messages')}>
-              Open inbox
+            <button className="so-link-btn" onClick={() => navigate('/staff/messages')}>
+              Open inbox <ChevronRight size={14} />
             </button>
           </div>
+
           <div className="so-complaints-list">
             {latestComplaints.length === 0 ? (
-              <div className="so-complaints-empty">
+              <div className="so-empty">
                 <CheckCircle2 size={30} color="#10B981" />
                 <p>No open complaints — nice work.</p>
               </div>
             ) : latestComplaints.map(thread => {
-              const lastMessage = thread.messages[thread.messages.length - 1]
-              const answered = lastMessage.from === 'staff'
+              const last = thread.messages[thread.messages.length - 1]
+              const answered = last?.from === 'staff'
               return (
                 <button
                   key={thread.id}
-                  className="so-complaint-item"
+                  className="so-complaint-row"
                   onClick={() => navigate('/staff/messages')}
                 >
-                  <div className="so-complaint-avatar">{thread.customerName.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase()}</div>
-                  <div className="so-complaint-info">
+                  <span className="so-complaint-avatar">
+                    {thread.customerName.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="so-complaint-body">
                     <p className="so-complaint-name">{thread.customerName}</p>
                     <p className="so-complaint-subject">{thread.subject}</p>
-                    <p className="so-complaint-preview">{answered ? 'Replied — waiting for the customer' : lastMessage.text}</p>
+                    <p className="so-complaint-preview">
+                      {answered ? 'Replied — awaiting customer' : last?.text}
+                    </p>
                   </div>
                   <div className="so-complaint-meta">
-                    <span className={`so-complaint-flag ${answered ? 'answered' : ''}`}>
+                    <span className={`so-complaint-flag${answered ? ' answered' : ''}`}>
                       {answered ? 'Replied' : 'Needs reply'}
                     </span>
-                    <span className="so-complaint-time">{timeAgoLabel(lastMessage.sentAt)}</span>
+                    <span className="so-complaint-time">{timeAgoLabel(last?.sentAt)}</span>
                   </div>
                 </button>
               )
@@ -269,59 +280,71 @@ export default function StaffOverview() {
       </div>
 
       {/* ── Bottom grid: support queue + quick links ── */}
-      <div className="ov-bottom-grid">
-        <div className="ov-card so-queue-card">
-          <div className="ov-card-header">
+      <div className="so-bottom-grid">
+
+        {/* Support Queue */}
+        <div className="so-card">
+          <div className="so-card-header">
             <div>
-              <h2 className="ov-card-title">Support Queue</h2>
-              <p className="ov-card-subtitle">Open complaints, most recent first.</p>
+              <h2 className="so-card-title">Support Queue</h2>
+              <p className="so-card-subtitle">Open complaints, most recent first.</p>
             </div>
-            <button className="ov-manage-link" onClick={() => navigate('/staff/messages')}>
-              <SendHorizonal size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Message all
+            <button className="so-link-btn" onClick={() => navigate('/staff/messages')}>
+              <SendHorizonal size={13} /> Message all
             </button>
           </div>
-          <div className="so-queue-list">
-            {openThreads.length === 0 ? (
-              <div className="so-complaints-empty">
-                <CheckCircle2 size={30} color="#10B981" />
-                <p>Everything is resolved. Check back later.</p>
+
+          {openThreads.length === 0 ? (
+            <div className="so-empty">
+              <CheckCircle2 size={28} color="#10B981" />
+              <p>Everything resolved. Check back later.</p>
+            </div>
+          ) : (
+            <div className="so-queue-table">
+              <div className="so-queue-head">
+                <span>ID</span>
+                <span>Subject</span>
+                <span>Customer</span>
+                <span>Time</span>
               </div>
-            ) : openThreads.map(thread => (
-              <button key={thread.id} className="so-queue-item" onClick={() => navigate('/staff/messages')}>
-                <span className="so-queue-id">{thread.id}</span>
-                <span className="so-queue-subject">{thread.subject}</span>
-                <span className="so-queue-name">{thread.customerName}</span>
-                <span className="so-queue-time">{timeAgoLabel(thread.messages[thread.messages.length - 1]?.sentAt)}</span>
-              </button>
-            ))}
-          </div>
+              {openThreads.map(thread => (
+                <button
+                  key={thread.id}
+                  className="so-queue-row"
+                  onClick={() => navigate('/staff/messages')}
+                >
+                  <span className="so-queue-id">{thread.id}</span>
+                  <span className="so-queue-subject">{thread.subject}</span>
+                  <span className="so-queue-customer">{thread.customerName}</span>
+                  <span className="so-queue-time">
+                    {timeAgoLabel(thread.messages[thread.messages.length - 1]?.sentAt)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="ov-card so-links-card">
-          <div className="ov-card-header">
+        {/* Quick Links */}
+        <div className="so-card">
+          <div className="so-card-header">
             <div>
-              <h2 className="ov-card-title">Quick Links</h2>
-              <p className="ov-card-subtitle">Jump straight to a workspace page.</p>
+              <h2 className="so-card-title">Quick Links</h2>
+              <p className="so-card-subtitle">Jump straight to a workspace section.</p>
             </div>
           </div>
-          <div className="so-links-list">
-            {[
-              { to: '/staff/rental-requests', label: 'Rental Requests', desc: 'Review, approve or decline rental requests.', Icon: Clock },
-              { to: '/staff/bookings', label: 'Bookings', desc: 'Upcoming and active rental bookings.', Icon: CalendarCheck },
-              { to: '/staff/active-tracking', label: 'Active Tracking', desc: 'Track items out in the wild right now.', Icon: Navigation },
-              { to: '/staff/listings', label: 'Listings', desc: 'Browse and manage marketplace listings.', Icon: Package },
-              { to: '/staff/categories', label: 'Categories & Search', desc: 'Organize categories and search.', Icon: Wind },
-              { to: '/staff/messages', label: 'Messages & Complaints', desc: `Answer customer complaints${openThreads.length ? ` (${openThreads.length} open)` : ''}.`, Icon: MessageSquare },
-            ].map(link => (
-              <button key={link.to} className="so-link-item" onClick={() => navigate(link.to)}>
-                <span className="so-link-icon" style={{ background: 'var(--accent-softer)', color: 'var(--accent)' }}>
+
+          <div className="so-links-grid">
+            {quickLinks.map(link => (
+              <button key={link.to} className="so-link-tile" onClick={() => navigate(link.to)}>
+                <span className="so-link-tile-icon">
                   <link.Icon size={16} />
                 </span>
-                <span className="so-link-text">
+                <span className="so-link-tile-text">
                   <strong>{link.label}</strong>
                   <small>{link.desc}</small>
                 </span>
-                <ChevronRight size={15} className="so-link-arrow" />
+                <ChevronRight size={14} className="so-link-tile-arrow" />
               </button>
             ))}
           </div>

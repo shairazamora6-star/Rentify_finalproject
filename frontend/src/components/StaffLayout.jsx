@@ -74,7 +74,7 @@ export default function StaffLayout() {
   const avatar = user?.avatar || displayName.slice(0, 2).toUpperCase()
 
   return (
-    <div className="admin-shell">
+    <div className="admin-shell staff-shell">
 
       {/* ════════════════════════════════════════
           HEADER  (shared admin-* shell styles)
