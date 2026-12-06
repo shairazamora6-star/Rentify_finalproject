@@ -1,11 +1,13 @@
 ﻿import { useState } from 'react';
-import { ChevronLeft, CalendarDays, Smartphone, Wallet, Truck } from 'lucide-react';
+import { CalendarDays, Smartphone, Wallet, Truck } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
+import BackButton from '../../components/BackButton';
 import { apiFetch, isDemoMode } from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/apiErrors';
 import { buildRentalRequest } from '../../lib/rentalRequest';
+import './Reserve.css';
 
 // ── Shared payment logic (used by Reserve and multi-item Checkout) ──
 export const PAYMENT_METHODS = [
@@ -262,31 +264,35 @@ export default function Reserve() {
   };
 
   return (
-    <div className="page">
+    <div className="page reserve-page">
       {/* Header */}
-      <div style={{
-        background: 'var(--surface)', padding: '14px 20px',
-        display: 'flex', alignItems: 'center', gap: 12,
-        borderBottom: '1px solid var(--line-2)',
-        position: 'sticky', top: 0, zIndex: 50,
-      }}>
-        <button onClick={() => step > 1 ? setStep(step - 1) : navigate(-1)}
-          style={{ width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--line-1)', background: 'var(--surface-2)', fontSize: 18, color: 'var(--ink-1)', transition: 'all 0.15s' }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; e.currentTarget.style.background = 'var(--surface)'; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = ''; e.currentTarget.style.background = ''; }}>‹</button>
-        <span style={{ fontWeight: 700, fontSize: 16, color: 'var(--ink-1)' }}>Reserve</span>
-        <div style={{ flex: 1, display: 'flex', gap: 5, justifyContent: 'flex-end', paddingRight: 8 }}>
-          {steps.map((_, i) => (
-            <div key={i} style={{
-              height: 4, borderRadius: 2, flex: 1,
-              background: i + 1 <= step ? 'var(--accent)' : 'var(--line-1)',
-              transition: 'background 0.3s',
-            }} />
-          ))}
+      <header className="home-section reserve-header">
+        <div className="search-title-row reserve-title-row">
+          <BackButton
+            onClick={() => step > 1 ? setStep(step - 1) : navigate(-1)}
+            label={step > 1 ? 'Go to previous reservation step' : 'Go back'}
+          />
+          <h1>Reserve</h1>
+          <div
+            className="reserve-header-progress"
+            role="progressbar"
+            aria-label="Reservation progress"
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={step}
+          >
+            {steps.map((_, i) => (
+              <div key={i} style={{
+                height: 4, borderRadius: 2, flex: 1,
+                background: i + 1 <= step ? 'var(--accent)' : 'var(--line-1)',
+                transition: 'background 0.3s',
+              }} />
+            ))}
+          </div>
         </div>
-      </div>
+      </header>
 
-      <div style={{ padding: '24px 20px' }}>
+      <div className="reserve-content">
         {/* Unified Horizontal Timeline */}
         <div style={{ position: 'relative', marginBottom: 28, padding: '0 10px' }}>
           {/* Background Track Line */}

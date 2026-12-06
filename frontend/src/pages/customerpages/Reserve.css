@@ -1,0 +1,39 @@
+.reserve-page {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  max-width: 880px;
+  padding-top: 16px;
+}
+
+.reserve-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.reserve-title-row {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.reserve-header-progress {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 5px;
+  padding-right: 8px;
+}
+
+.reserve-content {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .reserve-page {
+    gap: 12px;
+    padding-top: 12px;
+  }
+}

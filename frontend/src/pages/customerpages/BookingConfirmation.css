@@ -1,0 +1,143 @@
+.booking-confirmation-modal .rentify-modal-body {
+  padding: 18px 20px 20px;
+}
+
+.booking-confirmation-success-icon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success-light);
+}
+
+.booking-confirmation-item {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--line-1);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.booking-confirmation-item-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.booking-confirmation-item-main > img {
+  width: 76px;
+  height: 76px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.booking-confirmation-item-details {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.booking-confirmation-item-details h3 {
+  color: var(--ink-1);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.booking-confirmation-item-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-4);
+  font-size: 13px;
+}
+
+.booking-confirmation-item-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.booking-confirmation-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: var(--surface-1);
+  text-align: center;
+}
+
+.booking-confirmation-summary-item {
+  min-width: 0;
+}
+
+.booking-confirmation-summary-item p:first-child {
+  margin-bottom: 2px;
+  color: var(--ink-4);
+  font-size: 11px;
+}
+
+.booking-confirmation-summary-item p:last-child {
+  color: var(--ink-1);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.booking-confirmation-dates {
+  margin-top: 12px;
+  color: var(--ink-4);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.booking-confirmation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.booking-confirmation-actions .btn-primary,
+.booking-confirmation-actions .btn-outline {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.booking-confirmation-actions .btn-outline {
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  background: var(--surface);
+}
+
+.booking-confirmation-actions .btn-outline:hover {
+  color: var(--primary);
+  background: var(--accent-softer);
+}
+
+@media (max-width: 380px) {
+  .booking-confirmation-modal .rentify-modal-body {
+    padding: 14px;
+  }
+
+  .booking-confirmation-actions {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
