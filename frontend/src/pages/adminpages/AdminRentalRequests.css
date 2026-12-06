@@ -660,10 +660,13 @@
 }
 .rr-extension-details strong { color: var(--ink-1); }
 .rr-extension-details span { color: var(--ink-3); }
-.rr-extension-status--pending { background: #FEF3C7; color: #B45309; }
-.rr-extension-status--approved { background: #D1FAE5; color: #065F46; }
+.rr-extension-status--submitted { background: #FEF3C7; color: #B45309; }
+.rr-extension-status--under_review { background: #DBEAFE; color: #1D4ED8; }
+.rr-extension-status--ready,
+.rr-extension-status--active { background: #D1FAE5; color: #065F46; }
 .rr-extension-status--rejected { background: #FEE2E2; color: #B91C1C; }
-.rr-extension-request-card:has(.rr-extension-status--approved)::before { background: #10B981; }
+.rr-extension-request-card:has(.rr-extension-status--ready)::before,
+.rr-extension-request-card:has(.rr-extension-status--active)::before { background: #10B981; }
 .rr-extension-request-card:has(.rr-extension-status--rejected)::before { background: var(--danger); }
 .rr-extension-reviewed-note {
   margin: 0;
@@ -764,8 +767,10 @@
   .rr-refund-details { border-color: var(--accent-line); background: var(--accent-softer); }
   .rr-refund-reviewed-note { color: var(--ink-3); background: var(--accent-softer); }
   .rr-extension-details { border-color: var(--accent-line); background: var(--accent-softer); }
-  .rr-extension-status--pending { background: #3D2B00; color: #FDE68A; }
-  .rr-extension-status--approved { background: #052E16; color: #A7F3D0; }
+  .rr-extension-status--submitted { background: #3D2B00; color: #FDE68A; }
+  .rr-extension-status--under_review { background: #172554; color: #BFDBFE; }
+  .rr-extension-status--ready,
+  .rr-extension-status--active { background: #052E16; color: #A7F3D0; }
   .rr-extension-status--rejected { background: #3D0A0A; color: #FCA5A5; }
   .rr-extension-reviewed-note { color: var(--ink-3); background: var(--accent-softer); }
   .rr-extension-reviewed-note--rejected { color: #FCA5A5; background: #3D0A0A; }

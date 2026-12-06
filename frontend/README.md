@@ -16,7 +16,7 @@ npm run dev
 
 The frontend runs on port `5173` (`http://localhost:5173`). The default `npm run dev` starts Vite and uses browser-local demo data. To change the frontend port, update `server.port` and `preview.port` in `frontend/vite.config.js`. The Vite dev and preview servers bind to all network interfaces so other devices on your private network can use `http://<computer-LAN-IP>:5173`.
 
-For frontend walkthroughs, sign-in accepts any valid email and non-empty password. Registrations, favorites, and reservations are simulated and stored only in this browser. Root commands `npm run build` and `npm run lint` (ESLint) target the frontend.
+For frontend walkthroughs, sign-in accepts any valid email and non-empty password. Registrations, favorites, reservations, and extension requests are simulated and stored only in this browser. Extension requests appear in the local admin review queue; no real payment is processed. Root commands `npm run build` and `npm run lint` (ESLint) target the frontend.
 
 Vite may automatically select another available port if 5173 is already occupied. Access from another device requires both devices to be on the same network and Windows Firewall to allow inbound TCP 5173. This is development-server access for a trusted private network, not public internet hosting.
 

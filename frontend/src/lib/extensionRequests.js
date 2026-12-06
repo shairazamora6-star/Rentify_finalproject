@@ -1,10 +1,16 @@
 const extensionRequestsKey = 'rentify_demo_extension_requests';
 
+const normalizeStatus = status => {
+  if (status === 'pending') return 'submitted';
+  if (status === 'approved') return 'ready';
+  return status;
+};
+
 const readRequests = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(extensionRequestsKey) || '[]');
     if (!Array.isArray(saved)) throw new Error('Saved extension request data is invalid.');
-    return saved;
+    return saved.map(request => ({ ...request, status: normalizeStatus(request.status) }));
   } catch (error) {
     throw new Error(`Unable to read extension requests: ${error.message}`);
   }
@@ -37,6 +43,20 @@ export function getAdminExtensionRequests() {
   return readRequests().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+export function activateDueExtensionRequests(today = new Date()) {
+  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const todayDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const requests = readRequests();
+  let changed = false;
+  const updatedRequests = requests.map(request => {
+    if (request.status !== 'ready' || request.originalEndDate > todayDate) return request;
+    changed = true;
+    return { ...request, status: 'active', activatedAt: new Date().toISOString() };
+  });
+  if (changed) writeRequests(updatedRequests);
+  return updatedRequests;
+}
+
 export function createExtensionRequest(input) {
   const {
     rentalId,
@@ -66,6 +86,9 @@ export function createExtensionRequest(input) {
   const originalEnd = isValidDateOnly(originalEndDate)
     ? Date.parse(`${originalEndDate}T00:00:00.000Z`)
     : NaN;
+  const originalStart = isValidDateOnly(originalStartDate)
+    ? Date.parse(`${originalStartDate}T00:00:00.000Z`)
+    : NaN;
   const dayCount = (end - start) / 86400000;
 
   if (
@@ -78,7 +101,8 @@ export function createExtensionRequest(input) {
     !isValidDateOnly(originalEndDate) ||
     !isValidDateOnly(requestedStartDate) ||
     !isValidDateOnly(requestedEndDate) ||
-    start < originalEnd ||
+    originalStart >= originalEnd ||
+    start !== originalEnd ||
     dayCount <= 0 ||
     !Number.isInteger(extensionDays) ||
     extensionDays !== dayCount ||
@@ -93,9 +117,9 @@ export function createExtensionRequest(input) {
   if (requests.some(request =>
     String(request.rentalId) === String(rentalId) &&
     String(request.customerId) === String(customerId) &&
-    request.status === 'pending'
+    ['submitted', 'under_review', 'ready'].includes(request.status)
   )) {
-    throw new Error('An extension request is already pending for this rental.');
+    throw new Error('An extension request is already awaiting review or activation for this rental.');
   }
 
   const createdAt = new Date().toISOString();
@@ -116,12 +140,12 @@ export function createExtensionRequest(input) {
     tax: costs[2],
     additionalAmount: costs[3],
     paymentMethod,
-    status: 'pending',
+    status: 'submitted',
     createdAt,
     adminNotification: {
       title: `Extension request: ${productName.trim()}`,
       message: `${customerName.trim()} (${customerEmail.trim()}) requested ${extensionDays} additional day(s) for ${productName.trim()}. Original dates: ${originalStartDate}–${originalEndDate}. Requested dates: ${requestedStartDate}–${requestedEndDate}. Additional amount: ₱${costs[3].toFixed(2)}.`,
-      recipient: 'admin',
+      recipient: 'owner_admin',
       createdAt,
     },
   };
@@ -130,27 +154,37 @@ export function createExtensionRequest(input) {
 }
 
 export function reviewExtensionRequest(id, status) {
-  if (status !== 'approved' && status !== 'rejected') {
-    throw new Error('Extension requests can only be approved or rejected.');
+  if (!['under_review', 'ready', 'rejected'].includes(status)) {
+    throw new Error('Extension requests can only move to review, approval, or rejection.');
   }
   const requests = readRequests();
   const index = requests.findIndex(request => String(request.id) === String(id));
   if (index < 0) throw new Error('Extension request not found.');
-  if (requests[index].status !== 'pending') {
-    throw new Error('This extension request has already been reviewed.');
+  const currentStatus = normalizeStatus(requests[index].status);
+  const allowedTransitions = {
+    submitted: ['under_review', 'rejected'],
+    under_review: ['ready', 'rejected'],
+  };
+  if (!allowedTransitions[currentStatus]?.includes(status)) {
+    throw new Error('This extension request cannot transition from its current status.');
   }
 
   const request = requests[index];
-  const approved = status === 'approved';
   const updatedRequest = {
     ...request,
     status,
     reviewedAt: new Date().toISOString(),
     customerNotification: {
-      title: approved ? 'Extension Approved' : 'Extension Rejected',
-      message: approved
+      title: status === 'ready'
+        ? 'Extension Approved'
+        : status === 'rejected'
+          ? 'Extension Rejected'
+          : 'Extension Under Review',
+      message: status === 'ready'
         ? `Your extension request for ${request.productName} was approved. Your rental now ends on ${request.requestedEndDate}.`
-        : `Your extension request for ${request.productName} was rejected. Your original rental end date remains ${request.originalEndDate}.`,
+        : status === 'rejected'
+          ? `Your extension request for ${request.productName} was rejected. Your original rental end date remains ${request.originalEndDate}.`
+          : `Your extension request for ${request.productName} is being reviewed.`,
     },
   };
   requests[index] = updatedRequest;

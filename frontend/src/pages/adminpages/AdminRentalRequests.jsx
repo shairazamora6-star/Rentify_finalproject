@@ -13,7 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
-import { getAdminExtensionRequests, reviewExtensionRequest } from '../../lib/extensionRequests'
+import { activateDueExtensionRequests, reviewExtensionRequest } from '../../lib/extensionRequests'
 import { useApp } from '../../contexts/AppContext'
 import './AdminRentalRequests.css'
 
@@ -97,7 +97,7 @@ export default function AdminRentalRequests() {
     setExtensionLoading(true)
     setExtensionError('')
     try {
-      setExtensionRequests(getAdminExtensionRequests())
+      setExtensionRequests(activateDueExtensionRequests())
     } catch (err) {
       setExtensionError(err.message || 'Could not load extension requests')
     } finally {
@@ -121,26 +121,30 @@ export default function AdminRentalRequests() {
       const updatedRequest = reviewExtensionRequest(request.id, status)
       setExtensionRequests(previous => previous.map(item => item.id === updatedRequest.id ? updatedRequest : item))
       addNotification({
-        type: status === 'approved' ? 'extension_approved' : 'extension_rejected',
+        type: status === 'ready'
+          ? 'extension_approved'
+          : status === 'rejected'
+            ? 'extension_rejected'
+            : 'extension_under_review',
         customerId: updatedRequest.customerId,
         title: updatedRequest.customerNotification.title,
         message: updatedRequest.customerNotification.message,
       })
-      if (status === 'approved') {
-        const rental = rentals.find(item => String(item.id) === String(updatedRequest.rentalId))
+      const rental = rentals.find(item => String(item.id) === String(updatedRequest.rentalId))
+      if (status === 'ready') {
         if (rental) {
           updateRental(rental.id, {
-            status: 'active',
             endDate: formatShortDate(updatedRequest.requestedEndDate),
             extendedEndDate: updatedRequest.requestedEndDate,
-            extensionStatus: 'approved',
+            extensionStatus: 'ready',
             extensionPending: false,
             extended: true,
           })
         }
-      } else {
-        const rental = rentals.find(item => String(item.id) === String(updatedRequest.rentalId))
+      } else if (status === 'rejected') {
         if (rental) updateRental(rental.id, { extensionStatus: 'rejected', extensionPending: false })
+      } else if (rental) {
+        updateRental(rental.id, { extensionStatus: 'under_review', extensionPending: true })
       }
     } catch (err) {
       setExtensionError(err.message || 'Unable to update extension request')
@@ -469,7 +473,13 @@ export default function AdminRentalRequests() {
                   <div className="rr-meta-right">
                     <span className="rr-price">{formatPHP(request.additionalAmount)}</span>
                     <span className={`rr-status-badge rr-extension-status--${request.status}`}>
-                      {request.status === 'pending' ? 'Pending Approval' : request.status}
+                      {{
+                        submitted: 'Submitted',
+                        under_review: 'Under Review',
+                        ready: 'Ready',
+                        active: 'Active',
+                        rejected: 'Rejected',
+                      }[request.status] || request.status}
                     </span>
                   </div>
                 </div>
@@ -480,23 +490,37 @@ export default function AdminRentalRequests() {
                   <p><strong>Additional payment:</strong> {formatPHP(request.additionalAmount)} <span>(rental {formatPHP(request.rentalAmount)} + fees and tax)</span></p>
                   <p><strong>Payment method:</strong> {request.paymentMethod?.toUpperCase()}</p>
                 </div>
-                {request.status === 'pending' ? (
+                {request.status === 'submitted' ? (
                   <div className="rr-actions">
                     <button className="rr-btn-decline" disabled={updatingExtension === request.id}
                       onClick={() => updateExtensionStatus(request, 'rejected')}>
                       <XCircle size={14} /> Reject
                     </button>
                     <button className="rr-btn-approve" disabled={updatingExtension === request.id}
-                      onClick={() => updateExtensionStatus(request, 'approved')}>
+                      onClick={() => updateExtensionStatus(request, 'under_review')}>
+                      <Clock size={14} />
+                      {updatingExtension === request.id ? 'Updating…' : 'Start Review'}
+                    </button>
+                  </div>
+                ) : request.status === 'under_review' ? (
+                  <div className="rr-actions">
+                    <button className="rr-btn-decline" disabled={updatingExtension === request.id}
+                      onClick={() => updateExtensionStatus(request, 'rejected')}>
+                      <XCircle size={14} /> Reject
+                    </button>
+                    <button className="rr-btn-approve" disabled={updatingExtension === request.id}
+                      onClick={() => updateExtensionStatus(request, 'ready')}>
                       <CheckCircle2 size={14} />
                       {updatingExtension === request.id ? 'Updating…' : 'Approve Extension'}
                     </button>
                   </div>
                 ) : (
                   <p className={`rr-extension-reviewed-note rr-extension-reviewed-note--${request.status}`}>
-                    {request.status === 'approved'
+                    {request.status === 'ready' || request.status === 'active'
                       ? `Approved. The existing rental now ends ${formatDate(request.requestedEndDate)}.`
-                      : `Rejected. The original rental end date remains ${formatDate(request.originalEndDate)}.`}
+                      : request.status === 'rejected'
+                        ? `Rejected. The original rental end date remains ${formatDate(request.originalEndDate)}.`
+                        : 'This request is awaiting review.'}
                   </p>
                 )}
               </article>

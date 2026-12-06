@@ -1,139 +1,144 @@
-﻿import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Calendar, AlertCircle, CheckCircle, Loader2, Smartphone, Wallet, Truck, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Smartphone, Truck, Wallet } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { mockItems } from '../../data/mockData';
 import { useApp } from '../../contexts/AppContext';
+import BackButton from '../../components/BackButton';
 import RentifyModal from '../../components/RentifyModal';
 import { createExtensionRequest } from '../../lib/extensionRequests';
+import { DateRangePicker, getPaymentDetailsForSubtotal, PAYMENT_METHODS } from './Reserve';
 import './ExtendRental.css';
+import './Reserve.css';
 
-export default function ExtendRental({ rentalId, onClose } = {}) {
-  const { id: routeRentalId } = useParams();
-  const id = rentalId ?? routeRentalId;
+const DAY_MS = 86400000;
+const paymentIcons = {
+  gcash: Smartphone,
+  paymaya: Smartphone,
+  gotyme: Wallet,
+  cod: Truck,
+};
+
+function parseRentalDate(value) {
+  if (!value) return null;
+  const text = String(value).trim();
+  const dateOnly = text.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  const monthDay = text.match(/^([A-Za-z]{3,})\s+(\d{1,2})$/);
+  const date = new Date(dateOnly
+    ? `${dateOnly}T00:00:00`
+    : monthDay
+      ? `${text}, ${new Date().getFullYear()}`
+      : text);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function toDateInput(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function fromDateInput(value) {
+  return value ? new Date(`${value}T00:00:00`) : null;
+}
+
+function addDays(value, days) {
+  const date = fromDateInput(value);
+  if (!date) return '';
+  date.setDate(date.getDate() + days);
+  return toDateInput(date);
+}
+
+function daysBetween(start, end) {
+  if (!start || !end) return 0;
+  return (Date.parse(`${end}T00:00:00.000Z`) - Date.parse(`${start}T00:00:00.000Z`)) / DAY_MS;
+}
+
+function formatDate(value) {
+  const date = fromDateInput(value);
+  return date
+    ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : '—';
+}
+
+function ExtensionPriceBreakdown({ itemPrice, days, paymentMethod, details }) {
+  const serviceLabel = paymentMethod === 'cod' ? 'Service fee (0%)' : 'Service fee (10%)';
+  const insuranceLabel = paymentMethod === 'cod' ? 'Damage Insurance (5%)' : 'Damage Insurance (8%)';
+
+  return (
+    <div className="extend-rental-price-breakdown">
+      <h3>Extension Price Breakdown</h3>
+      <div>
+        <span>₱{itemPrice} × {days} additional days</span>
+        <strong>₱{details.subtotal.toFixed(2)}</strong>
+      </div>
+      <div>
+        <span>{serviceLabel}</span>
+        <strong>₱{details.serviceFee.toFixed(2)}</strong>
+      </div>
+      <div>
+        <span>{insuranceLabel}</span>
+        <strong>₱{details.damageInsurance.toFixed(2)}</strong>
+      </div>
+      <div className="extend-rental-price-total">
+        <span>Total extension amount</span>
+        <strong>₱{details.total.toFixed(2)}</strong>
+      </div>
+    </div>
+  );
+}
+
+export default function ExtendRental() {
+  const { id } = useParams();
   const navigate = useNavigate();
-  const { rentals, addNotification, updateRental, user } = useApp();
-  const closeModal = onClose || (() => navigate('/my-rentals'));
+  const { rentals, items, user } = useApp();
+  const rental = rentals.find(record => String(record.id) === String(id));
+  const item = rental
+    ? items.find(entry => String(entry.id) === String(rental.itemId) || entry.title === rental.item)
+      || mockItems.find(entry => String(entry.id) === String(rental.itemId) || entry.title === rental.item)
+    : null;
 
-  const rental = rentals.find(r => String(r.id) === String(id));
-  const item = rental ? mockItems.find(i => i.id === rental.itemId || i.title === rental.item) : null;
-
-  const [step, setStep] = useState(1); // 1: dates, 2: review, 3: payment
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [step, setStep] = useState(1);
+  const [requestedEndDate, setRequestedEndDate] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('gcash');
   const [processing, setProcessing] = useState(false);
   const [submissionError, setSubmissionError] = useState('');
-  const [showCalendar, setShowCalendar] = useState(false);
-  const [calendarMonth, setCalendarMonth] = useState(new Date());
-  const [selecting, setSelecting] = useState('start');
+  const [submittedRequest, setSubmittedRequest] = useState(null);
 
-  const parseRentalDate = dateStr => {
-    if (!dateStr) return null;
-    const text = String(dateStr).trim();
-    const monthDay = text.match(/^([A-Za-z]{3,})\s+(\d{1,2})$/);
-    const date = new Date(monthDay ? `${text}, ${new Date().getFullYear()}` : text);
-    return Number.isNaN(date.getTime()) ? null : date;
+  const originalStartDate = toDateInput(parseRentalDate(rental?.startDate));
+  const originalEndDate = toDateInput(parseRentalDate(rental?.extendedEndDate || rental?.endDate));
+  const extensionDays = daysBetween(originalEndDate, requestedEndDate);
+  const itemPrice = Number(item?.price) || 0;
+  const extensionSubtotal = extensionDays > 0 ? extensionDays * itemPrice : 0;
+  const paymentDetails = getPaymentDetailsForSubtotal(paymentMethod, extensionSubtotal);
+  const steps = ['Select Dates', 'Review & Agree', 'Payment'];
+
+  const handleCalendarSelect = range => {
+    const selectedDate = range.end || range.start;
+    if (!selectedDate) return;
+    const newReturnDate = toDateInput(new Date(selectedDate));
+    if (newReturnDate <= originalEndDate) return;
+    setRequestedEndDate(newReturnDate);
+    setSubmissionError('');
   };
 
-  const toDateInput = date => {
-    if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
-    const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    return `${localDate.getFullYear()}-${String(localDate.getMonth() + 1).padStart(2, '0')}-${String(localDate.getDate()).padStart(2, '0')}`;
-  };
-  const fromDateInput = value => value ? new Date(`${value}T00:00:00`) : null;
-  const formatDateInput = value => {
-    const date = fromDateInput(value);
-    return date ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
-  };
-  const rentalStartDate = parseRentalDate(rental?.startDate);
-  const rentalEndDate = parseRentalDate(rental?.endDate);
-  const originalStartDate = toDateInput(rentalStartDate);
-  const originalEndDate = toDateInput(rentalEndDate);
-
-  useEffect(() => {
-    if (originalEndDate) {
-      const start = fromDateInput(originalEndDate);
-      const end = fromDateInput(originalEndDate);
-      end.setDate(end.getDate() + 1);
-      const initialStart = toDateInput(start);
-      setStartDate(initialStart);
-      setEndDate(toDateInput(end));
-      setCalendarMonth(start);
-      setSelecting('start');
-    }
-  // Initialize once for each selected rental; date edits should not reset the form.
-  }, [id, originalEndDate]);
-
-  const totalDays = startDate && endDate
-    ? Math.max(0, (Date.parse(`${endDate}T00:00:00.000Z`) - Date.parse(`${startDate}T00:00:00.000Z`)) / 86400000)
-    : 0;
-  const totalPrice = totalDays > 0 && item ? totalDays * Number(item.price) : 0;
-
-  const getPaymentDetails = (method) => {
-    const subtotal = totalPrice;
-    let serviceFee = 0;
-    let tax = 0;
-    let label = '';
-    let icon = null;
-    let description = '';
-
-    switch (method) {
-      case 'cod':
-        // COD: No service fee (F2F pickup), Insurance fee (tax) = 5%
-        serviceFee = 0;
-        tax = subtotal * 0.05;
-        label = 'Cash on Delivery (COD)';
-        icon = <Truck size={20} />;
-        description = 'Face-to-face pickup • No delivery fee • 5% Damage Insurance';
-        break;
-      case 'gcash':
-        // E-Wallets: 10% delivery fee + 8% tax
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'GCash';
-        icon = <Smartphone size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-        break;
-      case 'paymaya':
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'PayMaya';
-        icon = <Smartphone size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-        break;
-      case 'gotyme':
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'GoTyme';
-        icon = <Wallet size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-        break;
-      default:
-        serviceFee = subtotal * 0.10;
-        tax = subtotal * 0.08;
-        label = 'GCash';
-        icon = <Smartphone size={20} />;
-        description = 'Home delivery • 10% Service fee • 8% Tax';
-    }
-
-    return { subtotal, serviceFee, tax, total: subtotal + serviceFee + tax, label, icon, description };
-  };
-
-  const paymentDetails = getPaymentDetails(paymentMethod);
-
-  const handleExtend = async () => {
+  const handleSubmit = async () => {
+    setSubmissionError('');
     if (!user?.id) {
       setSubmissionError('Sign in before submitting an extension request.');
       return;
     }
-    if (!rental || !item || !startDate || !endDate || totalDays <= 0 || !originalStartDate || !originalEndDate) {
-      setSubmissionError('Select valid extension dates before submitting.');
+    if (
+      !rental || !item || !originalStartDate || !originalEndDate ||
+      !requestedEndDate || requestedEndDate <= originalEndDate ||
+      extensionDays < 1 || !agreed
+    ) {
+      setSubmissionError('Review the extension dates and agree to the terms before submitting.');
       return;
     }
+
     setProcessing(true);
     try {
-      const extensionRequest = createExtensionRequest({
+      const request = createExtensionRequest({
         rentalId: rental.id,
         customerId: user.id,
         customerName: user.name || user.fullName || user.email,
@@ -141,482 +146,290 @@ export default function ExtendRental({ rentalId, onClose } = {}) {
         productName: item.title,
         originalStartDate,
         originalEndDate,
-        requestedStartDate: startDate,
-        requestedEndDate: endDate,
-        extensionDays: totalDays,
-        rentalAmount: totalPrice,
+        requestedStartDate: originalEndDate,
+        requestedEndDate,
+        extensionDays,
+        rentalAmount: extensionSubtotal,
         serviceFee: paymentDetails.serviceFee,
-        tax: paymentDetails.tax,
+        tax: paymentDetails.damageInsurance,
         additionalAmount: paymentDetails.total,
         paymentMethod,
       });
 
-      updateRental(rental.id, {
-        extensionStatus: 'pending',
-        extensionRequestId: extensionRequest.id,
-        extendedEndDate: endDate,
-        extensionPending: true,
-      });
-      addNotification({
-        type: 'extension_requested',
-        title: 'Extension Request Submitted',
-        message: `Your extension request for ${item.title} is pending admin approval.`,
-      });
-      setProcessing(false);
-      if (onClose) onClose();
-      navigate('/my-rentals', { state: { activeRentalTab: 'submitted' } });
+      setSubmittedRequest(request);
     } catch (error) {
       setSubmissionError(error.message || 'Unable to submit your extension request.');
+    } finally {
       setProcessing(false);
     }
   };
 
-  const renderCalendar = () => {
-    const monthStart = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
-    const monthEnd = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0);
-    const startDay = monthStart.getDay();
-    const daysInMonth = monthEnd.getDate();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  const goToSubmittedRequests = () => navigate('/my-rentals', { state: { activeRentalTab: 'submitted' } });
 
-    const minDate = fromDateInput(originalEndDate) || today;
-    minDate.setHours(0, 0, 0, 0);
-
-    const days = [];
-    // Empty cells for start of month
-    for (let i = 0; i < startDay; i++) days.push(<div key={`empty-${i}`} />);
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), d);
-      const dateStr = toDateInput(date);
-      const isPast = date < minDate;
-      const isStart = dateStr === startDate;
-      const isEnd = dateStr === endDate;
-      const isInRange = startDate && endDate && date > fromDateInput(startDate) && date < fromDateInput(endDate);
-      const isSelected = isStart || isEnd;
-
-      days.push(
-        <button
-          key={d}
-          onClick={() => !isPast && handleDateSelect(dateStr)}
-          disabled={isPast}
-          style={{
-            width: 36, height: 36,
-            border: 'none',
-            fontSize: 13, fontWeight: isSelected ? 700 : 500,
-            color: isPast ? 'var(--ink-2)' : isSelected ? 'white' : isInRange ? 'var(--accent)' : 'var(--ink-1)',
-            backgroundColor: isStart ? 'var(--accent)' : isEnd ? 'var(--accent)' : isInRange ? 'var(--accent-softer)' : 'transparent',
-            borderRadius: isStart ? 'var(--radius-sm) 0 0 var(--radius-sm)' : isEnd ? '0 var(--radius-sm) var(--radius-sm) 0' : isInRange ? 0 : 'var(--radius-sm)',
-            cursor: isPast ? 'not-allowed' : 'pointer',
-            transition: 'all 0.15s',
-          }}
-          onMouseEnter={e => {
-            if (!isPast) {
-              e.currentTarget.style.backgroundColor = isStart ? 'var(--accent)' : isEnd ? 'var(--accent)' : isInRange ? 'var(--accent-soft)' : 'transparent';
-              e.currentTarget.style.transform = 'scale(1.05)';
-            }
-          }}
-          onMouseLeave={e => {
-            if (!isPast) {
-              e.currentTarget.style.backgroundColor = '';
-              e.currentTarget.style.transform = '';
-            }
-          }}
-        >
-          {d}
-        </button>
-      );
-    }
-    return days;
-  };
-
-  const handleDateSelect = (dateStr) => {
-    if (selecting === 'start') {
-      if (dateStr < originalEndDate) return;
-      setStartDate(dateStr);
-      if (!endDate || endDate <= dateStr) {
-        const next = fromDateInput(dateStr);
-        next.setDate(next.getDate() + 1);
-        setEndDate(toDateInput(next));
-      }
-      setSelecting('end');
-    } else {
-      if (dateStr <= startDate || dateStr < originalEndDate) return;
-      setEndDate(dateStr);
-      setSelecting('start');
-    }
-    setCalendarMonth(fromDateInput(dateStr));
-    setSubmissionError('');
-  };
-
-  const handleDateInputChange = (field, value) => {
-    if (!value) {
-      if (field === 'start') setStartDate('');
-      else setEndDate('');
-      setSubmissionError('');
-      return;
-    }
-
-    if (field === 'start') {
-      if (value < originalEndDate) return;
-      setStartDate(value);
-      if (!endDate || endDate <= value) {
-        const next = fromDateInput(value);
-        next.setDate(next.getDate() + 1);
-        setEndDate(toDateInput(next));
-      }
-      setSelecting('end');
-    } else {
-      if (value <= startDate || value < originalEndDate) return;
-      setEndDate(value);
-      setSelecting('start');
-    }
-    setCalendarMonth(fromDateInput(value));
-    setSubmissionError('');
-  };
-
-  if (!rental || !item) {
-  return (
-    <div className="page" style={{ padding: '60px 20px', textAlign: 'center' }}>
-      <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Rental not found</p>
-      <p style={{ fontSize: 14, color: 'var(--ink-3)', marginBottom: 20 }}>This rental no longer exists.</p>
-      <button className="btn-primary" onClick={() => navigate('/my-rentals')}>Back to My Rentals</button>
-    </div>
-  );
-}
-
-  const steps = [
-    { num: 1, label: 'Dates' },
-    { num: 2, label: 'Review' },
-    { num: 3, label: 'Payment' },
-  ];
-
-  return (
-    <RentifyModal
-      title="Extend Rental"
-      subtitle={item.title}
-      icon={Calendar}
-      onClose={closeModal}
-      closeLabel="Close extension"
-      closeDisabled={processing}
-      maxWidth="600px"
-      className="extend-rental-modal"
-    >
-      {/* Progress Steps with connector lines */}
-      <div className="extend-rental-steps">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          {steps.map((s, i) => (
-            <div key={s.num} style={{ flex: 1, textAlign: 'center', position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              {i < steps.length - 1 && (
-                <div style={{
-                  position: 'absolute', top: 10, left: 'calc(50% + 11px)', right: 'calc(50% + 11px)',
-                  height: 2, background: step > i + 1 ? 'var(--accent)' : 'var(--line-2)', zIndex: 0,
-                }} />
-              )}
-              <div style={{
-                width: 22, height: 22, borderRadius: '50%', margin: '0 auto 6px',
-                background: step >= s.num ? 'var(--accent)' : 'var(--line-2)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: 'white', fontSize: 11, fontWeight: 700, position: 'relative', zIndex: 1,
-                transition: 'all 0.15s',
-              }}>
-                {s.num}
-              </div>
-              <p style={{ fontSize: 11, fontWeight: 600, color: step >= s.num ? 'var(--accent)' : 'var(--ink-2)' }}>
-                {s.label}
-              </p>
-            </div>
-          ))}
-        </div>
+  if (!rental || !item || !originalStartDate || !originalEndDate) {
+    return (
+      <div className="page" style={{ padding: '60px 20px', textAlign: 'center' }}>
+        <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 8 }}>Rental not found</p>
+        <p style={{ fontSize: 14, color: 'var(--ink-3)', marginBottom: 20 }}>This rental is no longer available to extend.</p>
+        <button className="btn-primary" onClick={() => navigate('/my-rentals')}>Back to My Rentals</button>
       </div>
+    );
+  }
 
-      <div className="extend-rental-body">
-        {/* Item Info - Fixed horizontal alignment */}
-        <div style={{
-          display: 'flex', gap: 12, marginBottom: 20,
-          padding: 12, background: 'var(--accent-softer)', border: '1px solid var(--accent-line)',
-          borderRadius: 'var(--radius-md)', alignItems: 'center',
-        }}>
-          <img src={item.image} alt={item.title}
-            style={{ width: 60, height: 60, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--ink-1)' }}>{item.title}</h3>
-            <p style={{ fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Current rental ends: {formatDateInput(originalEndDate)}</p>
+  return (
+    <div className="page reserve-page extend-rental-page">
+      <header className="home-section reserve-header">
+        <div className="search-title-row reserve-title-row">
+          <BackButton
+            onClick={() => step > 1 ? setStep(step - 1) : navigate('/my-rentals')}
+            label={step > 1 ? 'Go to previous extension step' : 'Back to My Rentals'}
+          />
+          <h1>Extend Rental</h1>
+          <div
+            className="reserve-header-progress"
+            role="progressbar"
+            aria-label="Extension request progress"
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={step}
+          >
+            {steps.map((_, index) => (
+              <div
+                key={index}
+                className={`extend-rental-header-progress-segment${index + 1 <= step ? ' is-active' : ''}`}
+              />
+            ))}
           </div>
-          <span style={{
-            padding: '4px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700,
-            background: 'var(--accent-soft)', color: 'var(--accent)',
-            flexShrink: 0, whiteSpace: 'nowrap',
-          }}>Active</span>
+        </div>
+      </header>
+
+      <div className="reserve-content">
+        <div className="extend-rental-timeline" aria-label="Extension steps">
+          <div className="extend-rental-timeline-track" />
+          <div
+            className="extend-rental-timeline-fill"
+            style={{ width: `${((step - 1) / (steps.length - 1)) * (200 / 3)}%` }}
+          />
+          <div className="extend-rental-timeline-steps">
+            {steps.map((label, index) => {
+              const active = index + 1 === step;
+              const completed = index + 1 < step;
+              return (
+                <div className="extend-rental-timeline-step" key={label}>
+                  <span className={`extend-rental-timeline-node${active ? ' is-active' : ''}${completed ? ' is-completed' : ''}`}>
+                    {completed ? <Check size={16} aria-hidden="true" /> : index + 1}
+                  </span>
+                  <span className={`extend-rental-timeline-label${active ? ' is-active' : ''}`}>
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Step 1: Select Dates */}
-        {step === 1 && (
-          <div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Select Extension Dates</h3>
+        <div className="extend-rental-item-summary">
+          <img src={item.image} alt={item.title} />
+          <div className="extend-rental-item-copy">
+            <p className="extend-rental-item-title">{item.title}</p>
+            <p className="extend-rental-item-location">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              {item.location}
+            </p>
+            <p className="extend-rental-item-price">₱{item.price}<span>/day</span></p>
+          </div>
+        </div>
 
-            <div className="extend-rental-date-fields">
-              <label className="extend-rental-date-field">
-                <span>Start date</span>
-                <input
-                  type="date"
-                  value={startDate}
-                  min={originalEndDate}
-                  onFocus={() => {
-                    setSelecting('start');
-                    if (startDate) setCalendarMonth(fromDateInput(startDate));
-                  }}
-                  onChange={event => handleDateInputChange('start', event.target.value)}
-                  aria-label="Extension start date"
-                />
-              </label>
-              <label className="extend-rental-date-field">
-                <span>End date</span>
-                <input
-                  type="date"
-                  value={endDate}
-                  min={startDate ? toDateInput(new Date(fromDateInput(startDate).getTime() + 86400000)) : originalEndDate}
-                  onFocus={() => {
-                    setSelecting('end');
-                    if (endDate) setCalendarMonth(fromDateInput(endDate));
-                  }}
-                  onChange={event => handleDateInputChange('end', event.target.value)}
-                  aria-label="Extension end date"
-                />
-              </label>
+        <div className="extend-rental-current-period">
+          <h2>Current rental period</h2>
+          <div>
+            <span>Rental start date</span>
+            <strong>{formatDate(originalStartDate)}</strong>
+          </div>
+          <div>
+            <span>Current return date</span>
+            <strong>{formatDate(originalEndDate)}</strong>
+          </div>
+        </div>
+
+        {step === 1 && (
+          <section className="extend-rental-step-content" aria-labelledby="extend-rental-date-heading">
+            <div className="extend-rental-step-heading">
+              <h2 id="extend-rental-date-heading">Select a new return date</h2>
+              <p>Choose a return date later than your current rental end date.</p>
             </div>
 
-            <button
-              type="button"
-              className="extend-rental-open-calendar"
-              onClick={() => setShowCalendar(value => !value)}
-              aria-expanded={showCalendar}
-            >
-              <Calendar size={15} /> {showCalendar ? 'Close calendar' : `Choose ${selecting} date on calendar`}
-            </button>
+            <label className="extend-rental-new-date-field">
+              <span>Requested new return date</span>
+              <input
+                type="date"
+                value={requestedEndDate}
+                min={addDays(originalEndDate, 1)}
+                onChange={event => {
+                  setRequestedEndDate(event.target.value);
+                  setSubmissionError('');
+                }}
+              />
+            </label>
 
-            {showCalendar && (
-              <div className="extend-rental-calendar-panel">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                  <button
-                    className="extend-rental-calendar-close"
-                    onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}
-                    aria-label="Previous month"
-                    disabled={calendarMonth.getFullYear() < fromDateInput(originalEndDate)?.getFullYear()
-                      || (calendarMonth.getFullYear() === fromDateInput(originalEndDate)?.getFullYear()
-                        && calendarMonth.getMonth() <= fromDateInput(originalEndDate)?.getMonth())}
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <h4 style={{ fontSize: 16, fontWeight: 700 }}>
-                    {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                  </h4>
-                  <button
-                    className="extend-rental-calendar-close"
-                    onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}
-                    aria-label="Next month"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
+            <DateRangePicker
+              startDate={`${originalEndDate}T00:00:00`}
+              endDate={requestedEndDate ? `${requestedEndDate}T00:00:00` : null}
+              onSelect={handleCalendarSelect}
+              minDate={fromDateInput(originalEndDate)}
+              className="extend-rental-calendar"
+            />
+
+            {extensionDays > 0 && (
+              <div className="extend-rental-selected-period">
+                <div>
+                  <span>Extension period</span>
+                  <strong>{formatDate(originalEndDate)} – {formatDate(requestedEndDate)}</strong>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 8 }}>
-                  {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => (
-                    <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--ink-4)', padding: '8px 0' }}>{d}</div>
-                  ))}
+                <div>
+                  <span>Additional duration</span>
+                  <strong>{extensionDays} day{extensionDays === 1 ? '' : 's'}</strong>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-                  {renderCalendar()}
+                <div>
+                  <span>Additional rental fee</span>
+                  <strong>₱{extensionSubtotal.toFixed(2)}</strong>
                 </div>
-                <button className="extend-rental-calendar-done" onClick={() => setShowCalendar(false)}>Done</button>
               </div>
             )}
 
-            {totalDays > 0 && (
-              <div style={{
-                padding: '16px', background: 'var(--accent-softer)', borderRadius: 'var(--radius-md)', marginBottom: 20,
-              }}>
-                <p style={{ fontSize: 13, color: 'var(--accent)', marginBottom: 4 }}>
-                  Extension: <strong>{totalDays} day{totalDays !== 1 ? 's' : ''}</strong>
-                </p>
-                <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)' }}>
-                  Additional: ₱{totalPrice}
-                </p>
-              </div>
-            )}
             {submissionError && <p className="extend-rental-error" role="alert">{submissionError}</p>}
-
             <button
               className="btn-primary"
               onClick={() => setStep(2)}
-              disabled={!startDate || !endDate || totalDays <= 0}
-              style={{ opacity: startDate && endDate && totalDays > 0 ? 1 : 0.5 }}
+              disabled={!requestedEndDate || extensionDays < 1}
             >
-              Continue to Review
+              Continue
             </button>
-          </div>
+          </section>
         )}
 
-        {/* Step 2: Review */}
         {step === 2 && (
-          <div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Review Extension</h3>
-
-            <div style={{ background: 'var(--accent-softer)', border: '1px solid var(--accent-line)', borderRadius: 'var(--radius-md)', padding: 16, marginBottom: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                <span style={{ color: 'var(--ink-3)' }}>{totalDays} day{totalDays !== 1 ? 's' : ''} extension</span>
-                <span style={{ fontWeight: 600 }}>₱{totalPrice}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                <span style={{ color: 'var(--ink-3)' }}>{paymentMethod === 'cod' ? 'Delivery fee' : 'Service fee (10%)'}</span>
-                <span style={{ fontWeight: 600 }}>₱{paymentDetails.serviceFee.toFixed(2)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                <span style={{ color: 'var(--ink-3)' }}>{paymentMethod === 'cod' ? 'Damage insurance (5%)' : 'Tax (8%)'}</span>
-                <span style={{ fontWeight: 600 }}>₱{paymentDetails.tax.toFixed(2)}</span>
-              </div>
-              <hr style={{ borderColor: 'var(--line-2)', margin: '12px 0' }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 16, fontWeight: 700 }}>Total</span>
-                <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>
-                  ₱{paymentDetails.total.toFixed(2)}
-                </span>
-              </div>
+          <section className="extend-rental-step-content" aria-labelledby="extend-rental-review-heading">
+            <div className="extend-rental-step-heading">
+              <h2 id="extend-rental-review-heading">Review &amp; Agree</h2>
+              <p>Confirm the requested dates and extension charges before continuing.</p>
             </div>
 
-            <div style={{ background: 'var(--accent-softer)', border: '1px solid var(--accent-line)', borderRadius: 10, padding: 12, marginBottom: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <AlertCircle size={18} color="var(--accent)" style={{ flexShrink: 0, marginTop: 1 }} />
-                <div>
-                  <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', marginBottom: 4 }}>
-                    Rentify Admin approval required
-                  </p>
-                  <p style={{ fontSize: 12, color: 'var(--ink-3)' }}>
-                    This extension request will be sent to the Rentify Admin for approval. Your rental continues until a decision is made.
-                  </p>
-                </div>
-              </div>
+            <div className="extend-rental-review-details">
+              <div><span>Current return date</span><strong>{formatDate(originalEndDate)}</strong></div>
+              <div><span>Requested new return date</span><strong>{formatDate(requestedEndDate)}</strong></div>
+              <div><span>Additional rental duration</span><strong>{extensionDays} day{extensionDays === 1 ? '' : 's'}</strong></div>
+              <div><span>Additional rental fee</span><strong>₱{extensionSubtotal.toFixed(2)}</strong></div>
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', marginBottom: 20 }}>
+            <ExtensionPriceBreakdown
+              itemPrice={item.price}
+              days={extensionDays}
+              paymentMethod={paymentMethod}
+              details={paymentDetails}
+            />
+
+            <label className={`extend-rental-agreement${agreed ? ' is-checked' : ''}`}>
               <input
                 type="checkbox"
                 checked={agreed}
-                onChange={e => setAgreed(e.target.checked)}
-                style={{ width: 20, height: 20, accentColor: 'var(--accent)', marginTop: 2 }}
+                onChange={event => setAgreed(event.target.checked)}
               />
-              <span style={{ fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.5 }}>
-                I agree to the <a href="#" style={{ color: 'var(--accent)' }}>Rental Extension Terms</a>. Payment will be requested only if the extension is approved.
-              </span>
+              <span>I have reviewed and agree to the rental extension terms. The existing return date will only change after approval.</span>
             </label>
 
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button className="btn-outline" onClick={() => setStep(1)} style={{ flex: 1 }}>Back</button>
-              <button className="btn-primary" onClick={() => setStep(3)} disabled={!agreed} style={{ flex: 1, opacity: agreed ? 1 : 0.5 }}>
+            <div className="extend-rental-step-actions">
+              <button className="btn-outline" onClick={() => setStep(1)}>Back</button>
+              <button className="btn-primary" onClick={() => setStep(3)} disabled={!agreed}>
                 Continue to Payment
               </button>
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Step 3: Payment */}
         {step === 3 && (
-          <div>
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Payment Method</h3>
-
-            {[
-              { id: 'gcash', label: 'GCash', icon: <Smartphone size={20} />, desc: 'Home delivery • 10% Service fee • 8% Tax' },
-              { id: 'paymaya', label: 'PayMaya', icon: <Smartphone size={20} />, desc: 'Home delivery • 10% Service fee • 8% Tax' },
-              { id: 'gotyme', label: 'GoTyme', icon: <Wallet size={20} />, desc: 'Home delivery • 10% Service fee • 8% Tax' },
-              { id: 'cod', label: 'Cash on Delivery (COD)', icon: <Truck size={20} />, desc: 'Face-to-face pickup • No delivery fee • 5% Damage Insurance' },
-            ].map(method => {
-              return (
-                <button
-                  key={method.id}
-                  onClick={() => setPaymentMethod(method.id)}
-                  style={{
-                    width: '100%', display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '16px', borderRadius: 12, marginBottom: 12,
-                    border: `2px solid ${paymentMethod === method.id ? 'var(--accent)' : 'var(--line-1)'}`,
-                    background: paymentMethod === method.id ? 'var(--accent-softer)' : 'var(--surface)',
-                    cursor: 'pointer', textAlign: 'left',
-                    transition: 'all 0.15s',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-line)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = ''; }}
-                >
-                  <div style={{
-                    width: 44, height: 44, borderRadius: 12,
-                    border: `2px solid ${paymentMethod === method.id ? 'var(--accent)' : 'var(--ink-2)'}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: paymentMethod === method.id ? 'var(--accent-soft)' : 'var(--surface-2)',
-                    color: paymentMethod === method.id ? 'var(--accent)' : 'var(--ink-3)',
-                    flexShrink: 0,
-                  }}>
-                    {method.icon}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {method.label}
-                    </p>
-                    <p style={{ fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {method.desc}
-                    </p>
-                  </div>
-                  {paymentMethod === method.id && (
-                    <CheckCircle size={22} color="var(--accent)" />
-                  )}
-                </button>
-              );
-            })}
-
-            <div style={{ background: 'var(--accent-softer)', border: '1px solid var(--accent-line)', borderRadius: 12, padding: 16, marginBottom: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ color: 'var(--ink-3)' }}>Extension ({totalDays} days)</span>
-                <span style={{ fontWeight: 600 }}>₱{paymentDetails.subtotal}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ color: 'var(--ink-3)' }}>
-                  {paymentMethod === 'cod' ? 'Delivery fee' : 'Service fee (10%)'}
-                </span>
-                <span style={{ fontWeight: 600 }}>₱{paymentDetails.serviceFee.toFixed(2)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ color: 'var(--ink-3)' }}>
-                  {paymentMethod === 'cod' ? 'Damage insurance (5%)' : 'Tax (8%)'}
-                </span>
-                <span style={{ fontWeight: 600 }}>₱{paymentDetails.tax.toFixed(2)}</span>
-              </div>
-              <hr style={{ borderColor: 'var(--line-2)', margin: '12px 0' }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 16, fontWeight: 700 }}>Additional amount if approved</span>
-                <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>
-                  ₱{paymentDetails.total.toFixed(2)}
-                </span>
-              </div>
+          <section className="extend-rental-step-content" aria-labelledby="extend-rental-payment-heading">
+            <div className="extend-rental-step-heading">
+              <h2 id="extend-rental-payment-heading">Payment</h2>
+              <p>Select a payment method for the requested extension.</p>
             </div>
 
+            <ExtensionPriceBreakdown
+              itemPrice={item.price}
+              days={extensionDays}
+              paymentMethod={paymentMethod}
+              details={paymentDetails}
+            />
+
+            <h3 className="extend-rental-payment-title">Payment Method</h3>
+            <div className="extend-rental-payment-methods">
+              {PAYMENT_METHODS.map(method => {
+                const Icon = paymentIcons[method.id];
+                const selected = paymentMethod === method.id;
+                return (
+                  <button
+                    className={`extend-rental-payment-method${selected ? ' is-selected' : ''}`}
+                    key={method.id}
+                    type="button"
+                    onClick={() => setPaymentMethod(method.id)}
+                    aria-pressed={selected}
+                  >
+                    <span className="extend-rental-payment-icon"><Icon size={20} aria-hidden="true" /></span>
+                    <span className="extend-rental-payment-copy">
+                      <strong>{method.label}</strong>
+                      <span>{method.desc}</span>
+                    </span>
+                    {selected && <Check size={20} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="extend-rental-payment-note">
+              Your payment method and amount are saved with this request. No charge is collected before approval.
+            </p>
             {submissionError && <p className="extend-rental-error" role="alert">{submissionError}</p>}
-            <button
-              className="btn-primary"
-              onClick={handleExtend}
-              disabled={processing}
-              style={{ width: '100%' }}
-            >
-              {processing ? (
-                <> <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> Processing...</>
-              ) : (
-                `Submit Extension Request · ₱${paymentDetails.total.toFixed(2)}`
-              )}
+            <button className="btn-primary" onClick={handleSubmit} disabled={processing}>
+              {processing ? 'Submitting request…' : `Submit Extension Request · ₱${paymentDetails.total.toFixed(2)}`}
             </button>
-            <p className="extend-rental-payment-note">No payment is collected before admin approval.</p>
-
-            <style>{`
-              @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-            `}</style>
-          </div>
+          </section>
         )}
-
       </div>
-    </RentifyModal>
+
+      {submittedRequest && (
+        <RentifyModal
+          title="Extension Request Submitted!"
+          subtitle="Your request has been submitted for review."
+          onClose={goToSubmittedRequests}
+          closeLabel="Close extension confirmation"
+          maxWidth="520px"
+          className="extend-rental-confirmation-modal"
+        >
+          <div className="extend-rental-confirmation-icon" aria-hidden="true">
+            <Check size={32} />
+          </div>
+          <div className="extend-rental-confirmation-item">
+            <img src={item.image} alt="" />
+            <div>
+              <strong>{item.title}</strong>
+              <span>{item.location}</span>
+            </div>
+          </div>
+          <div className="extend-rental-confirmation-details">
+            <div><span>Original return date</span><strong>{formatDate(submittedRequest.originalEndDate)}</strong></div>
+            <div><span>Requested new return date</span><strong>{formatDate(submittedRequest.requestedEndDate)}</strong></div>
+            <div><span>Additional duration</span><strong>{submittedRequest.extensionDays} day{submittedRequest.extensionDays === 1 ? '' : 's'}</strong></div>
+            <div><span>Request reference</span><strong>{submittedRequest.id}</strong></div>
+          </div>
+          <div className="extend-rental-confirmation-actions">
+            <button className="btn-primary" onClick={goToSubmittedRequests}>View My Rentals</button>
+            <button className="btn-outline" onClick={() => navigate('/')}>Back to Home</button>
+          </div>
+        </RentifyModal>
+      )}
+    </div>
   );
 }

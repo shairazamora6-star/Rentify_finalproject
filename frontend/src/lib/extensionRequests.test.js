@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { beforeEach, test } from 'node:test'
 import {
+  activateDueExtensionRequests,
   createExtensionRequest,
   getAdminExtensionRequests,
   getCustomerExtensionRequests,
@@ -38,9 +39,9 @@ const requestInput = overrides => ({
   ...overrides,
 })
 
-test('stores a pending extension linked to the original rental and supports admin review', () => {
+test('stores a submitted extension linked to the original rental and supports review transitions', () => {
   const request = createExtensionRequest(requestInput({}))
-  assert.equal(request.status, 'pending')
+  assert.equal(request.status, 'submitted')
   assert.equal(request.rentalId, 101)
   assert.equal(request.customerId, 7)
   assert.equal(request.originalEndDate, '2026-12-02')
@@ -52,18 +53,27 @@ test('stores a pending extension linked to the original rental and supports admi
   assert.deepEqual(getCustomerExtensionRequests(7), [request])
   assert.deepEqual(getCustomerExtensionRequests(8), [])
   assert.deepEqual(getAdminExtensionRequests(), [request])
-  assert.throws(() => createExtensionRequest(requestInput({})), /already pending/)
+  assert.throws(() => createExtensionRequest(requestInput({})), /already awaiting review/)
 
-  const approved = reviewExtensionRequest(request.id, 'approved')
-  assert.equal(approved.status, 'approved')
-  assert.match(approved.customerNotification.message, /2026-12-05/)
-  assert.throws(() => reviewExtensionRequest(request.id, 'rejected'), /already been reviewed/)
+  const underReview = reviewExtensionRequest(request.id, 'under_review')
+  assert.equal(underReview.status, 'under_review')
+  assert.throws(() => createExtensionRequest(requestInput({})), /already awaiting review/)
+  const ready = reviewExtensionRequest(request.id, 'ready')
+  assert.equal(ready.status, 'ready')
+  assert.throws(() => createExtensionRequest(requestInput({})), /already awaiting review/)
+  assert.match(ready.customerNotification.message, /2026-12-05/)
+  assert.equal(activateDueExtensionRequests(new Date(2026, 11, 1))[0].status, 'ready')
+  assert.equal(activateDueExtensionRequests(new Date(2026, 11, 2))[0].status, 'active')
+  assert.throws(() => reviewExtensionRequest(request.id, 'rejected'), /cannot transition/)
 })
 
 test('rejects invalid extension dates, day counts, amounts, and admin decisions', () => {
   assert.throws(() => createExtensionRequest(requestInput({ requestedStartDate: '2026-12-01' })), /invalid/)
+  assert.throws(() => createExtensionRequest(requestInput({ requestedStartDate: '2026-12-03' })), /invalid/)
+  assert.throws(() => createExtensionRequest(requestInput({ originalStartDate: '2026-12-03' })), /invalid/)
   assert.throws(() => createExtensionRequest(requestInput({ extensionDays: 2 })), /invalid/)
   assert.throws(() => createExtensionRequest(requestInput({ additionalAmount: 50 })), /invalid/)
-  assert.throws(() => reviewExtensionRequest('missing', 'approved'), /not found/)
-  assert.throws(() => reviewExtensionRequest('missing', 'pending'), /only be approved or rejected/)
+  assert.throws(() => reviewExtensionRequest('missing', 'ready'), /not found/)
+  assert.throws(() => reviewExtensionRequest('missing', 'rejected'), /not found/)
+  assert.throws(() => reviewExtensionRequest('missing', 'pending'), /only move/)
 })

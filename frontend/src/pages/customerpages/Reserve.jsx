@@ -47,7 +47,7 @@ export function serviceFeeLabel(method) {
 
 
 // Custom date range picker (exported so the multi-item Checkout page can reuse it)
-export function DateRangePicker({ startDate, endDate, onSelect, minDate }) {
+export function DateRangePicker({ startDate, endDate, onSelect, minDate, className = '' }) {
   const today = minDate || new Date();
   today.setHours(0, 0, 0, 0);
   const [viewDate, setViewDate] = useState(() => {
@@ -88,7 +88,7 @@ export function DateRangePicker({ startDate, endDate, onSelect, minDate }) {
   };
 
   return (
-    <div style={{ background: 'var(--surface)', borderRadius: 16, padding: '18px 16px', border: '1px solid var(--line-1)' }}>
+    <div className={`reserve-date-range-picker ${className}`.trim()}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
         <button onClick={() => setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1))}
           style={{ width: 34, height: 34, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-2)', border: '1px solid var(--line-1)', fontSize: 16, color: 'var(--ink-1)' }}>‹</button>

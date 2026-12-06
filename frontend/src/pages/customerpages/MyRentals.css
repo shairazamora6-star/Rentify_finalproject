@@ -368,8 +368,22 @@
 }
 .my-rental-extension-status > strong { font-size: 13px; }
 .my-rental-extension-status > span { color: var(--ink-3); line-height: 1.45; }
+.my-rental-extension-status--ready { border-color: #BBF7D0; color: #15803D; background: #F0FDF4; }
 .my-rental-extension-status--rejected { border-color: var(--danger-line); color: var(--danger); background: var(--danger-soft); }
 .my-rental-extension-status-text.is-rejected { color: var(--danger); }
+.my-rental-extension-card-details {
+  display: grid;
+  gap: 5px;
+  margin-top: 3px;
+}
+.my-rental-extension-card-details > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+}
+.my-rental-extension-card-details > p > span { color: var(--ink-3); }
+.my-rental-extension-card-details > p > strong { color: var(--ink-1); text-align: right; }
 .my-rental-extension-details {
   display: grid;
   gap: 9px;
@@ -386,6 +400,7 @@
 [data-theme="dark"] .my-rental-refund-status--approved { color: #A7F3D0; background: #052E16; }
 [data-theme="dark"] .my-rental-refund-status--rejected { color: #FCA5A5; background: #3D0A0A; }
 [data-theme="dark"] .my-rental-extension-status--rejected { color: #FCA5A5; background: #3D0A0A; border-color: #7F1D1D; }
+[data-theme="dark"] .my-rental-extension-status--ready { color: #86EFAC; background: #052E16; border-color: #166534; }
 
 @media (max-width: 760px) {
   .my-rental-card { grid-template-columns: minmax(0, 1fr); }

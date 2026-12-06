@@ -4,11 +4,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../contexts/AppContext';
 import { apiFetch } from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/apiErrors';
-import { getCustomerExtensionRequests } from '../../lib/extensionRequests';
+import { activateDueExtensionRequests } from '../../lib/extensionRequests';
 import BackButton from '../../components/BackButton';
 import RentifyModal from '../../components/RentifyModal';
 import { RENTAL_STATUS_STEPS } from '../../data/mockData';
-import ExtendRental from './ExtendRental';
 import './MyRentals.css';
 
 const tabs = [
@@ -36,7 +35,6 @@ export default function MyRentals() {
   const [cancellationReason, setCancellationReason] = useState('');
   const [receiptRental, setReceiptRental] = useState(null);
   const [statusModalRental, setStatusModalRental] = useState(null);
-  const [extendRentalId, setExtendRentalId] = useState(null);
   const [reviewModalRental, setReviewModalRental] = useState(null);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewMessage, setReviewMessage] = useState('');
@@ -54,29 +52,30 @@ export default function MyRentals() {
   const [submittingRefund, setSubmittingRefund] = useState(false);
   const [extensionRequests, setExtensionRequests] = useState([]);
   const [extensionRequestsLoadError, setExtensionRequestsLoadError] = useState('');
-  const visibleRentals = activeTab === 'submitted'
-    ? [
-      ...rentals.filter(rental => rental.status === activeTab),
-      ...extensionRequests
-        .filter(request => request.status === 'pending' || request.status === 'rejected')
-        .map(request => {
-          const originalRental = rentals.find(rental => String(rental.id) === String(request.rentalId));
-          return {
-            ...originalRental,
-            id: `extension-${request.id}`,
-            originalRentalId: request.rentalId,
-            item: request.productName,
-            image: originalRental?.image,
-            startDate: request.requestedStartDate,
-            endDate: request.requestedEndDate,
-            total: request.additionalAmount,
-            status: 'submitted',
-            isExtensionRequest: true,
-            extensionRequest: request,
-          };
-        }),
-    ]
-    : rentals.filter(rental => rental.status === activeTab);
+  const visibleExtensionRequests = extensionRequests.filter(request =>
+    activeTab === 'submitted'
+      ? request.status === 'submitted' || request.status === 'rejected'
+      : request.status === activeTab && ['under_review', 'ready'].includes(request.status)
+  );
+  const visibleRentals = [
+    ...rentals.filter(rental => rental.status === activeTab),
+    ...visibleExtensionRequests.map(request => {
+      const originalRental = rentals.find(rental => String(rental.id) === String(request.rentalId));
+      return {
+        ...originalRental,
+        id: `extension-${request.id}`,
+        originalRentalId: request.rentalId,
+        item: request.productName,
+        image: originalRental?.image,
+        startDate: request.requestedStartDate,
+        endDate: request.requestedEndDate,
+        total: request.additionalAmount,
+        status: request.status === 'rejected' ? 'submitted' : request.status,
+        isExtensionRequest: true,
+        extensionRequest: request,
+      };
+    }),
+  ];
 
   useEffect(() => {
     if (location.state?.activeRentalTab) setActiveTab(location.state.activeRentalTab);
@@ -117,7 +116,9 @@ export default function MyRentals() {
 
     const refreshRequests = () => {
       try {
-        const requests = getCustomerExtensionRequests(user.id);
+        const requests = activateDueExtensionRequests()
+          .filter(request => String(request.customerId) === String(user.id))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         setExtensionRequests(previous => {
           const sameRequests = previous.length === requests.length && previous.every((request, index) =>
             request.id === requests[index].id && request.status === requests[index].status
@@ -125,19 +126,23 @@ export default function MyRentals() {
           return sameRequests ? previous : requests;
         });
         setExtensionRequestsLoadError('');
+        const latestRequestByRental = new Map();
         requests.forEach(request => {
+          const rentalId = String(request.rentalId);
+          if (!latestRequestByRental.has(rentalId)) latestRequestByRental.set(rentalId, request);
+        });
+        latestRequestByRental.forEach(request => {
           const originalRental = rentals.find(rental => String(rental.id) === String(request.rentalId));
-          if (request.status === 'approved') {
+          if (request.status === 'ready') {
             const approvedEndDate = new Date(`${request.requestedEndDate}T00:00:00`);
             if (originalRental && (
-              originalRental.extensionStatus !== 'approved' ||
+              originalRental.extensionStatus !== 'ready' ||
               originalRental.endDate !== approvedEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
             )) {
               updateRental(request.rentalId, {
-                status: 'active',
                 endDate: approvedEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
                 extendedEndDate: request.requestedEndDate,
-                extensionStatus: 'approved',
+                extensionStatus: 'ready',
                 extensionPending: false,
                 extended: true,
               });
@@ -147,6 +152,21 @@ export default function MyRentals() {
                 message: request.customerNotification?.message || `Your extension for ${request.productName} was approved.`,
               });
             }
+          } else if (request.status === 'active' && originalRental && originalRental.extensionStatus !== 'active') {
+            updateRental(request.rentalId, {
+              extensionStatus: 'active',
+              extensionPending: false,
+              extended: true,
+            });
+          } else if (
+            ['submitted', 'under_review'].includes(request.status) &&
+            originalRental &&
+            originalRental.extensionStatus !== request.status
+          ) {
+            updateRental(request.rentalId, {
+              extensionStatus: request.status,
+              extensionPending: true,
+            });
           } else if (request.status === 'rejected' && originalRental && originalRental.extensionStatus !== 'rejected') {
             updateRental(request.rentalId, { extensionStatus: 'rejected', extensionPending: false });
             addNotification({
@@ -413,9 +433,9 @@ export default function MyRentals() {
               {tabs.map(tab => {
                 const Icon = tab.icon;
                 const count = rentals.filter(rental => rental.status === tab.id).length
-                  + (tab.id === 'submitted'
-                    ? extensionRequests.filter(request => request.status === 'pending' || request.status === 'rejected').length
-                    : 0);
+                  + extensionRequests.filter(request => tab.id === 'submitted'
+                    ? request.status === 'submitted' || request.status === 'rejected'
+                    : request.status === tab.id && ['under_review', 'ready'].includes(request.status)).length;
                 const isActive = activeTab === tab.id;
                 return (
                   <button
@@ -488,7 +508,14 @@ export default function MyRentals() {
                         )}
                         {!rental.isExtensionRequest && rental.extensionStatus && (
                           <p className={`my-rental-extension-label${rental.extensionStatus === 'rejected' ? ' is-rejected' : ''}`}>
-                            Extension {rental.extensionStatus === 'pending' ? 'pending approval' : rental.extensionStatus}
+                            Extension {{
+                              submitted: 'submitted for review',
+                              under_review: 'under review',
+                              ready: 'approved',
+                              active: 'active',
+                              rejected: 'rejected',
+                              pending: 'pending approval',
+                            }[rental.extensionStatus] || rental.extensionStatus}
                           </p>
                         )}
                         <div className="my-rental-dates">
@@ -504,10 +531,21 @@ export default function MyRentals() {
                     <div className="my-rental-process">
                       {rental.isExtensionRequest ? (
                         <div className={`my-rental-extension-status my-rental-extension-status--${rental.extensionRequest.status}`}>
-                          <strong>{rental.extensionRequest.status === 'pending' ? 'Pending Approval' : 'Extension Rejected'}</strong>
-                          <span>{rental.extensionRequest.status === 'pending'
-                            ? `Original rental #${rental.originalRentalId} remains unchanged until approval.`
-                            : `Original rental dates retained: ${formatExtensionDate(rental.extensionRequest.originalStartDate)} → ${formatExtensionDate(rental.extensionRequest.originalEndDate)}.`}</span>
+                          <strong>{{
+                            submitted: 'Submitted for Review',
+                            under_review: 'Under Review',
+                            ready: 'Extension Approved',
+                            rejected: 'Extension Rejected',
+                          }[rental.extensionRequest.status] || 'Extension Request'}</strong>
+                          <span>{rental.extensionRequest.status === 'rejected'
+                            ? 'The original rental dates are unchanged.'
+                            : rental.extensionRequest.status === 'ready'
+                              ? 'Approved. The existing rental now has the updated return date.'
+                              : `Original rental #${rental.originalRentalId} remains unchanged until approval.`}</span>
+                          <div className="my-rental-extension-card-details">
+                            <p><span>Current return date</span><strong>{formatExtensionDate(rental.extensionRequest.originalEndDate)}</strong></p>
+                            <p><span>Requested new return date</span><strong>{formatExtensionDate(rental.extensionRequest.requestedEndDate)}</strong></p>
+                          </div>
                         </div>
                       ) : isCancelled ? (
                         <>
@@ -594,9 +632,9 @@ export default function MyRentals() {
                         )}
                         {!rental.isExtensionRequest && rental.status === 'active' && rental.canExtend && (
                           <button
-                            onClick={() => setExtendRentalId(rental.id)}
+                            onClick={() => navigate(`/extend-rental/${rental.id}`)}
                             className="my-rental-action my-rental-action--accent"
-                            disabled={rental.extensionStatus === 'pending'}
+                            disabled={['submitted', 'under_review', 'ready'].includes(rental.extensionStatus)}
                           >
                             <RefreshCw size={14} /> Extend
                           </button>
@@ -784,7 +822,7 @@ export default function MyRentals() {
                     Submitted {new Date(refundModalRequest.createdAt).toLocaleDateString()}
                   </p>
                 )}
-                <p className="my-rental-review-unavailable">Your request is for admin review. No refund is issued automatically.</p>
+                <p className="my-rental-review-unavailable">Your request has been submitted for review. No refund is issued automatically.</p>
                 <button type="button" className="my-rental-review-cancel" onClick={closeRefundModal}>Close</button>
               </div>
             ) : (
@@ -894,12 +932,23 @@ export default function MyRentals() {
         const isSubmitted = statusModalRental.status === 'submitted';
         const extensionRequest = statusModalRental.extensionRequest;
         const isRejectedExtension = extensionRequest?.status === 'rejected';
+        const extensionStatusLabel = extensionRequest
+          ? {
+            submitted: 'Submitted',
+            under_review: 'Under Review',
+            ready: 'Ready',
+            active: 'Active',
+            rejected: 'Rejected',
+          }[extensionRequest.status] || extensionRequest.status
+          : '';
         const expectedNote = extensionRequest
-          ? extensionRequest.status === 'approved' || isRejectedExtension
-            ? extensionRequest.customerNotification?.message || (isRejectedExtension
+          ? extensionRequest.status === 'active'
+            ? 'The approved extension is now in effect.'
+            : extensionRequest.customerNotification?.message || (isRejectedExtension
               ? 'The original rental dates remain unchanged.'
-              : 'Your extension has been approved.')
-            : 'Your original rental continues while the admin reviews this extension request.'
+              : extensionRequest.status === 'ready'
+                ? 'Your extension has been approved.'
+                : 'Your original rental continues while the admin reviews this extension request.')
           : isSubmitted
           ? 'Rental teams typically complete review within 1 business day. You’ll be notified once it’s approved.'
           : 'Our team is verifying availability and preparing the item for pickup. Expect an update within 1 business day.';
@@ -924,9 +973,11 @@ export default function MyRentals() {
 
                 {extensionRequest && (
                   <div className="my-rental-extension-details">
-                    <p><span>Requested dates</span><strong>{formatExtensionDate(extensionRequest.requestedStartDate)} → {formatExtensionDate(extensionRequest.requestedEndDate)}</strong></p>
+                    <p><span>Original return date</span><strong>{formatExtensionDate(extensionRequest.originalEndDate)}</strong></p>
+                    <p><span>Requested new return date</span><strong>{formatExtensionDate(extensionRequest.requestedEndDate)}</strong></p>
+                    <p><span>Additional duration</span><strong>{extensionRequest.extensionDays} day{extensionRequest.extensionDays === 1 ? '' : 's'}</strong></p>
                     <p><span>Additional amount</span><strong>₱{Number(extensionRequest.additionalAmount).toFixed(2)}</strong></p>
-                    <p><span>Status</span><strong className={`my-rental-extension-status-text${isRejectedExtension ? ' is-rejected' : ''}`}>{extensionRequest.status === 'approved' ? 'Approved' : isRejectedExtension ? 'Rejected' : 'Pending Approval'}</strong></p>
+                    <p><span>Status</span><strong className={`my-rental-extension-status-text${isRejectedExtension ? ' is-rejected' : ''}`}>{extensionStatusLabel}</strong></p>
                   </div>
                 )}
 
@@ -965,7 +1016,13 @@ export default function MyRentals() {
                   <div>
                     <p style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-1)', marginBottom: 3 }}>
                       {extensionRequest
-                        ? extensionRequest.status === 'approved' ? 'Extension approved' : isRejectedExtension ? 'Extension rejected' : 'Extension request submitted'
+                        ? extensionStatusLabel === 'Ready' || extensionStatusLabel === 'Active'
+                          ? 'Extension approved'
+                          : isRejectedExtension
+                            ? 'Extension rejected'
+                            : extensionStatusLabel === 'Under Review'
+                              ? 'Extension under review'
+                              : 'Extension request submitted'
                         : isSubmitted ? 'Submitted — awaiting review' : 'Under review'}
                     </p>
                     <p style={{ fontSize: 12, color: 'var(--ink-3)', lineHeight: 1.5 }}>{expectedNote}</p>
@@ -1023,13 +1080,6 @@ export default function MyRentals() {
         </RentifyModal>
       )}
 
-      {extendRentalId !== null && (
-        <ExtendRental
-          key={extendRentalId}
-          rentalId={extendRentalId}
-          onClose={() => setExtendRentalId(null)}
-        />
-      )}
     </div>
   );
 }
