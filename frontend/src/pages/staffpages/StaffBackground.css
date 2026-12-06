@@ -1,0 +1,322 @@
+/* ═══════════════════════════════════════════════════════════════
+   StaffBackground.css — Staff portal shell overrides
+   Applied on top of Admin.css via .staff-shell scope.
+
+   Design system:
+     Page bg       #EDF4FF     Card/surface   #FFFFFF
+     Header band   #DBEAFE     Border         #BFDBFE / #60A5FA
+     Primary blue  #2563EB     Navy text      #16345C
+     Sidebar       #0F3A8A → #174EA6 gradient
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Page background ── */
+.staff-shell {
+  background: #EDF4FF;
+}
+
+.staff-shell .admin-main {
+  background-color: #EDF4FF;
+  background-image: none;
+}
+
+/* ── Header ── */
+.staff-shell .admin-header {
+  background: #FFFFFF;
+  border-bottom: 1px solid #BFDBFE;
+  box-shadow: 0 1px 6px rgba(37, 99, 235, 0.08);
+}
+
+.staff-shell .admin-header-brand-name {
+  color: #16345C;
+  font-weight: 800;
+}
+
+.staff-shell .admin-header-brand-badge {
+  background: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.staff-shell .admin-header-username {
+  color: #16345C;
+  font-weight: 600;
+}
+
+.staff-shell .admin-header-avatar {
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  color: #fff;
+  border: 2px solid #BFDBFE;
+  font-weight: 700;
+}
+
+.staff-shell .admin-theme-toggle {
+  border-color: #BFDBFE;
+  color: #2563EB;
+}
+.staff-shell .admin-theme-toggle:hover {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+
+.staff-shell .admin-sidebar-toggle {
+  border-color: #BFDBFE;
+  color: #2563EB;
+}
+.staff-shell .admin-sidebar-toggle:hover {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+
+.staff-shell .admin-hamburger-btn {
+  background: #fff;
+  border-color: #BFDBFE;
+}
+.staff-shell .admin-hamburger-btn span { background: #2563EB; }
+.staff-shell .admin-hamburger-btn:hover,
+.staff-shell .admin-hamburger-btn.is-open {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+.staff-shell .admin-hamburger-btn:hover span,
+.staff-shell .admin-hamburger-btn.is-open span { background: #2563EB; }
+
+/* ── Hamburger dropdown ── */
+.staff-shell .admin-hamburger-dropdown {
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12);
+}
+.staff-shell .admin-hdd-name   { color: #16345C; font-weight: 700; }
+.staff-shell .admin-hdd-email  { color: #64748B; }
+.staff-shell .admin-hdd-divider { background: #DBEAFE; }
+.staff-shell .admin-hdd-item   { color: #16345C; }
+.staff-shell .admin-hdd-item:hover { background: #EFF6FF; color: #2563EB; }
+.staff-shell .admin-hdd-signout { color: #EF4444; }
+.staff-shell .admin-hdd-signout:hover { background: #FEF2F2; color: #EF4444; }
+
+/* ════════════════════════════════════════════════════════════
+   SIDEBAR — royal blue gradient (#174EA6 spec)
+   ════════════════════════════════════════════════════════════ */
+.staff-shell .admin-sidebar {
+  background: linear-gradient(180deg, #0F3A8A 0%, #174EA6 40%, #1E63C3 100%);
+  border-right: none;
+  box-shadow: 3px 0 16px rgba(15, 58, 138, 0.20);
+}
+
+/* Section labels */
+.staff-shell .admin-nav-section-label {
+  color: rgba(191, 219, 254, 0.60);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Nav links — default state */
+.staff-shell .admin-nav a {
+  color: rgba(219, 234, 254, 0.80);
+  font-weight: 500;
+  border-radius: 10px;
+}
+.staff-shell .admin-nav a svg { color: rgba(147, 197, 253, 0.65); }
+
+/* Nav links — hover */
+.staff-shell .admin-nav a:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+.staff-shell .admin-nav a:hover svg { color: #FFFFFF; }
+
+/* Nav links — active (#3B82F6 per spec) */
+.staff-shell .admin-nav a.active {
+  background: #3B82F6;
+  color: #FFFFFF;
+  font-weight: 700;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+}
+.staff-shell .admin-nav a.active svg { color: #FFFFFF; }
+.staff-shell .admin-nav a.active::before { background: rgba(255, 255, 255, 0.60); }
+
+/* Dividers */
+.staff-shell .admin-nav-section + .admin-nav-section {
+  border-top-color: rgba(255, 255, 255, 0.10);
+}
+
+/* Mobile overlay */
+.staff-shell .admin-sidebar-overlay {
+  background: rgba(15, 58, 138, 0.35);
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK THEME
+   ════════════════════════════════════════════════════════════ */
+[data-theme="dark"] .staff-shell .admin-main {
+  background-color: #0B1220;
+  background-image: none;
+}
+
+[data-theme="dark"] .staff-shell .admin-header {
+  background: #111A2E;
+  border-bottom-color: #24344F;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .staff-shell .admin-header-brand-name,
+[data-theme="dark"] .staff-shell .admin-header-username {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .staff-shell .admin-header-brand-badge {
+  background: #1E3A5F;
+  color: #60A5FA;
+  border-color: #3E5F8A;
+}
+
+[data-theme="dark"] .staff-shell .admin-hamburger-dropdown {
+  background: #111A2E;
+  border-color: #24344F;
+}
+
+[data-theme="dark"] .staff-shell .admin-hdd-name  { color: #E2E8F0; }
+[data-theme="dark"] .staff-shell .admin-hdd-email { color: #94A3B8; }
+[data-theme="dark"] .staff-shell .admin-hdd-divider { background: #24344F; }
+[data-theme="dark"] .staff-shell .admin-hdd-item  { color: #CBD5E1; }
+[data-theme="dark"] .staff-shell .admin-hdd-item:hover { background: #1E3A5F; color: #60A5FA; }
+
+/* Sidebar slightly darker in dark mode */
+[data-theme="dark"] .staff-shell .admin-sidebar {
+  background: linear-gradient(180deg, #060F22 0%, #0B2D6B 50%, #0F3A8A 100%);
+  box-shadow: 3px 0 16px rgba(0, 0, 0, 0.5);
+}
+
+/* ════════════════════════════════════════════════════════════
+   STAFF RECORD LISTS AND TABLES
+   Keep each section's records in its own bounded scroll area.
+   ════════════════════════════════════════════════════════════ */
+.staff-shell .rr-list {
+  max-height: 560px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #93C5FD transparent;
+}
+
+.staff-shell .rr-tracking-list {
+  max-height: 260px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #93C5FD transparent;
+}
+
+.staff-shell .rr-list::-webkit-scrollbar,
+.staff-shell .rr-tracking-list::-webkit-scrollbar,
+.staff-shell .at-table-wrapper::-webkit-scrollbar,
+.staff-shell .ae-table-wrap::-webkit-scrollbar,
+.staff-shell .ann-table-wrap::-webkit-scrollbar,
+.staff-shell .an-table-wrap::-webkit-scrollbar,
+.staff-shell .table-panel::-webkit-scrollbar { width: 6px; height: 6px; }
+
+.staff-shell .rr-list::-webkit-scrollbar-thumb,
+.staff-shell .rr-tracking-list::-webkit-scrollbar-thumb,
+.staff-shell .at-table-wrapper::-webkit-scrollbar-thumb,
+.staff-shell .ae-table-wrap::-webkit-scrollbar-thumb,
+.staff-shell .ann-table-wrap::-webkit-scrollbar-thumb,
+.staff-shell .an-table-wrap::-webkit-scrollbar-thumb,
+.staff-shell .table-panel::-webkit-scrollbar-thumb {
+  background: #93C5FD;
+  border-radius: 999px;
+}
+
+/* Table wrappers retain the bordered card while containing overflow. */
+.staff-shell .at-table-wrapper,
+.staff-shell .ae-table-wrap,
+.staff-shell .ann-table-wrap,
+.staff-shell .an-table-wrap {
+  max-height: 460px;
+  overflow-y: auto;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #93C5FD transparent;
+}
+
+/* Legacy staff tables have their toolbar and table in one panel. Keep the
+   toolbar and column headings fixed while only the body scrolls. */
+.staff-shell .table-panel {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.staff-shell .table-panel table {
+  display: block;
+  width: 100%;
+}
+
+.staff-shell .table-panel thead,
+.staff-shell .table-panel tbody {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.staff-shell .table-panel tbody {
+  display: block;
+  max-height: 380px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #93C5FD transparent;
+}
+
+.staff-shell .table-panel tr {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.staff-shell .table-panel tbody::-webkit-scrollbar { width: 6px; }
+.staff-shell .table-panel tbody::-webkit-scrollbar-thumb {
+  background: #93C5FD;
+  border-radius: 999px;
+}
+
+.staff-shell .at-table-wrapper thead,
+.staff-shell .ae-table-wrap thead,
+.staff-shell .ann-table-wrap thead,
+.staff-shell .an-table-wrap thead,
+.staff-shell .table-panel thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.staff-shell .at-table-wrapper th,
+.staff-shell .ae-table-wrap th,
+.staff-shell .ann-table-wrap th,
+.staff-shell .an-table-wrap th,
+.staff-shell .table-panel th {
+  background: #DBEAFE;
+}
+
+.staff-shell .rr-main-card,
+.staff-shell .rr-info-card,
+.staff-shell .so-card,
+.staff-shell .sm-list-card,
+.staff-shell .sm-convo-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .staff-shell .rr-list { max-height: 480px; }
+  .staff-shell .at-table-wrapper,
+  .staff-shell .ae-table-wrap,
+  .staff-shell .ann-table-wrap,
+  .staff-shell .an-table-wrap { max-height: 380px; }
+  .staff-shell .table-panel tbody { max-height: 300px; }
+}

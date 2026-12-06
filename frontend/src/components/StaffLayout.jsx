@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../contexts/AppContext'
 import '../pages/adminpages/Admin.css'
+import '../pages/staffpages/StaffBackground.css'
 import RentifyLogo from './RentifyLogo'
 
 // ── Staff sidebar navigation ──

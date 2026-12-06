@@ -1,9 +1,326 @@
+/* ═══════════════════════════════════════════════════════════════
+   Rentals.css — Rental Listings page
+   Mirrors Bookings.css design system exactly:
+     Header   #DBEAFE bg · 1px #60A5FA border · 16px radius
+     Card     #FFFFFF bg · 1px #93C5FD border · 18px radius
+     Table th #DBEAFE bg · 1px #BFDBFE bottom border
+     Text     #16345C primary · #64748B secondary
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Root ── */
+.rl-root {
+  padding: 28px 32px 56px;
+  min-height: 100%;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: #16345C;
+  background: transparent;
+}
+
+/* ── Page header ── */
+.rl-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  background: #DBEAFE;
+  border: 1px solid #60A5FA;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+}
+
+.rl-page-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.rl-page-subtitle {
+  margin-top: 5px;
+  font-size: 14px;
+  color: #64748B;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* Add Listing button */
+.rl-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 20px;
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+  transition: background 0.15s, transform 0.15s;
+}
+.rl-add-btn:hover {
+  background: #1D4ED8;
+  transform: translateY(-1px);
+}
+
+/* ── Main card ── */
+.rl-card {
+  background: #FFFFFF;
+  border: 1px solid #93C5FD;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+  overflow: hidden;
+}
+
+/* ── Card header (title + controls) ── */
+.rl-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  background: #DBEAFE;
+  border-bottom: 1px solid #BFDBFE;
+  border-radius: 17px 17px 0 0;
+}
+
+.rl-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #16345C;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.rl-card-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+/* ── Controls row (search + filter) ── */
+.rl-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+
+/* ── Search bar ── */
+.rl-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 160px;
+  max-width: 420px;
+}
+
+.rl-search-icon {
+  position: absolute;
+  left: 11px;
+  color: #94A3B8;
+  pointer-events: none;
+}
+
+.rl-search {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 36px;
+  border: 1px solid #93C5FD;
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 13.5px;
+  color: #16345C;
+  outline: none;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.rl-search:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+.rl-search::placeholder { color: #94A3B8; }
+
+/* ── Status filter dropdown ── */
+.rl-filter-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.rl-filter-icon {
+  position: absolute;
+  left: 11px;
+  color: #2563EB;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rl-filter-select {
+  height: 44px;
+  padding: 0 30px 0 32px;
+  border: 1px solid #93C5FD;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #16345C;
+  font-size: 13.5px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232563EB' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 13px;
+  min-width: 148px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.rl-filter-select:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+/* ── Table ── */
+.rl-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.rl-table thead tr {
+  background: #DBEAFE;
+  border-bottom: 1px solid #BFDBFE;
+}
+
+.rl-table th {
+  padding: 12px 20px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #16345C;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.rl-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid #EFF6FF;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.rl-table tbody tr:last-child td { border-bottom: none; }
+.rl-table tbody tr:hover td      { background: #F0F7FF; }
+
+/* ID badge */
+.rl-id {
+  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #2563EB;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 6px;
+  padding: 3px 8px;
+  display: inline-block;
+}
+
+/* Item name */
+.rl-item {
+  font-weight: 600;
+  color: #16345C;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Owner name */
+.rl-owner { color: #475569; }
+
+/* Price */
+.rl-price {
+  font-weight: 600;
+  color: #16345C;
+  white-space: nowrap;
+}
+
+/* ── Status badges ── */
+.rl-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rl-status-pending  { background: #FEF3C7; color: #B45309; }
+.rl-status-approved { background: #D1FAE5; color: #065F46; }
+.rl-status-rejected { background: #FEE2E2; color: #DC2626; }
+
+/* ── Review button ── */
+.rl-review-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border: 1.5px solid #BFDBFE;
+  border-radius: 8px;
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.rl-review-btn:hover {
+  background: #DBEAFE;
+  border-color: #2563EB;
+}
+
+/* ── Empty / loading ── */
+.rl-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  color: #94A3B8;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ════════════════════════════════════════════════════════════
+   MODALS — preserved from original Rentals.css
+   ════════════════════════════════════════════════════════════ */
 .rentals-form-panel,
 .rentals-review-panel {
   width: 100%;
   max-width: 520px;
   padding: 24px;
-  margin-bottom: 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -25,11 +342,33 @@
   background: var(--input-bg);
   outline: none;
 }
-
 .rentals-form-panel input:focus,
 .rentals-form-panel select:focus { border: 2px solid var(--primary); }
-.rentals-form-actions, .rentals-review-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.rentals-form-actions button, .rentals-review-actions button { padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; }
+
+.rentals-form-actions,
+.rentals-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+/* Review panel buttons — centered with equal widths */
+.rentals-review-actions {
+  justify-content: center;
+}
+
+.rentals-form-actions button,
+.rentals-review-actions button {
+  padding: 10px 0;
+  width: 110px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  justify-content: center;
+}
+
 .rentals-review-panel p { margin: 12px 0; color: var(--secondary-text); font-size: 14px; }
 
 .rentals-modal-overlay {
@@ -42,11 +381,11 @@
   padding: 20px;
   background: rgba(18, 52, 90, .52);
 }
-
 .rentals-modal-overlay .rentals-form-panel,
 .rentals-modal-overlay .rentals-review-panel { max-height: 90vh; overflow-y: auto; margin: 0; }
-.rentals-modal-overlay .rentals-form-panel { max-width: 520px; }
+.rentals-modal-overlay .rentals-form-panel   { max-width: 520px; }
 .rentals-modal-overlay .rentals-review-panel { max-width: 480px; }
+
 .rentals-approve-btn, .rentals-save-btn { border: 1px solid var(--primary); color: #FFFFFF; background: var(--primary); }
 .rentals-approve-btn:hover, .rentals-save-btn:hover { background: var(--highlight); }
 .rentals-reject-btn { border: 1px solid var(--danger); color: #FFFFFF; background: var(--danger); }
@@ -54,7 +393,82 @@
 .rentals-close-btn, .rentals-cancel-btn { border: 1px solid var(--border); color: var(--navy); background: var(--content-bg); }
 .rentals-close-btn:hover, .rentals-cancel-btn:hover { background: var(--secondary-bg); }
 
+/* ── Dark theme ── */
+[data-theme="dark"] .rl-root     { color: #CBD5E1; }
+
+[data-theme="dark"] .rl-page-header {
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+[data-theme="dark"] .rl-page-title    { color: #E2E8F0; }
+[data-theme="dark"] .rl-page-subtitle { color: #94A3B8; }
+
+[data-theme="dark"] .rl-card {
+  background: #111A2E;
+  border-color: #3E5F8A;
+}
+[data-theme="dark"] .rl-card-header {
+  background: #1E3A5F;
+  border-bottom-color: #24344F;
+}
+[data-theme="dark"] .rl-card-title { color: #E2E8F0; }
+[data-theme="dark"] .rl-card-count { color: #8494AB; }
+
+[data-theme="dark"] .rl-search {
+  background: #16233B;
+  border-color: #3E5F8A;
+  color: #E2E8F0;
+}
+[data-theme="dark"] .rl-search::placeholder { color: #8494AB; }
+[data-theme="dark"] .rl-search:focus { border-color: #5B9AE5; }
+
+[data-theme="dark"] .rl-filter-select {
+  background-color: #16233B;
+  border-color: #3E5F8A;
+  color: #E2E8F0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+[data-theme="dark"] .rl-filter-icon { color: #60A5FA; }
+
+[data-theme="dark"] .rl-table thead tr {
+  background: #1E3A5F;
+  border-bottom-color: #24344F;
+}
+[data-theme="dark"] .rl-table th    { color: #93C5FD; }
+[data-theme="dark"] .rl-table td    { border-bottom-color: #1A2740; color: #CBD5E1; }
+[data-theme="dark"] .rl-table tbody tr:hover td { background: rgba(37, 99, 235, 0.07); }
+
+[data-theme="dark"] .rl-id     { background: #1E3A5F; color: #60A5FA; border-color: #3E5F8A; }
+[data-theme="dark"] .rl-item   { color: #E2E8F0; }
+[data-theme="dark"] .rl-owner  { color: #94A3B8; }
+[data-theme="dark"] .rl-price  { color: #E2E8F0; }
+
+[data-theme="dark"] .rl-review-btn {
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+  color: #60A5FA;
+}
+[data-theme="dark"] .rl-review-btn:hover {
+  background: rgba(37, 99, 235, 0.15);
+  border-color: #5B9AE5;
+}
+
 [data-theme="dark"] .rentals-reject-btn:hover { background: var(--danger); }
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .rl-root { padding: 20px 18px 48px; }
+  .rl-page-header { flex-direction: column; align-items: flex-start; }
+  .rl-card-header { flex-direction: column; align-items: flex-start; }
+  .rl-controls { width: 100%; flex-wrap: wrap; }
+  .rl-search-wrap { flex: 1; max-width: none; }
+}
+
+@media (max-width: 600px) {
+  .rl-table th,
+  .rl-table td { padding: 11px 14px; }
+}
 
 @media (max-width: 520px) {
   .rentals-form-panel, .rentals-review-panel { padding: 20px 16px; }

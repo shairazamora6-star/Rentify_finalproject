@@ -237,18 +237,18 @@ const handleDeleteCategory = (id) => {
         <div className="cs-content-header">
           <div>
             <h2>Rental Categories</h2>
-            <p>View and manage all available categories.</p>
+            <p>{filteredCategories.length} categor{filteredCategories.length !== 1 ? 'ies' : 'y'}</p>
           </div>
-        </div>
 
-        <div className="cs-search">
-          <Search size={17} />
-          <input
-            type="text"
-            placeholder="Search category..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+          <div className="cs-search">
+            <Search size={15} />
+            <input
+              type="text"
+              placeholder="Search category..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
         <div className="cs-grid">

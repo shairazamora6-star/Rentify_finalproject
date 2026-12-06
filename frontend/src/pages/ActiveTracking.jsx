@@ -1,23 +1,19 @@
 import { useState, useEffect, useCallback } from 'react'
-import './ActiveTracking.css'
-import { MapPin, Package, Clock, CheckCircle, Search, RefreshCw } from 'lucide-react'
+import { MapPin, Package, Clock, CheckCircle, Search, RefreshCw, Filter } from 'lucide-react'
 import { apiFetch } from '../lib/api'
+import './ActiveTracking.css'
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
   return new Date(dateStr).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-// Map DB status → tracking display status
 function toTrackingStatus(booking) {
   if (booking.status === 'completed' || booking.status === 'cancelled') return 'Completed'
   const today = new Date()
-  const end = new Date(booking.endDate)
+  const end   = new Date(booking.endDate)
   const diffDays = Math.ceil((end - today) / (1000 * 60 * 60 * 24))
-  if (booking.status === 'active') {
-    return diffDays <= 2 ? 'Due Soon' : 'Ongoing'
-  }
-  // submitted / under_review / ready = pending approval, show as Ongoing
+  if (booking.status === 'active') return diffDays <= 2 ? 'Due Soon' : 'Ongoing'
   return 'Ongoing'
 }
 
@@ -35,15 +31,14 @@ export default function ActiveTracking() {
       const res = await apiFetch('/api/admin/bookings')
       if (!res.ok) throw new Error('Failed to load bookings')
       const data = await res.json()
-      // Only show non-cancelled bookings in tracking
       const active = data.filter(b => b.status !== 'cancelled')
       setTrackingData(active.map(b => ({
-        id: b.id,
-        customer: b.renterName,
-        item: b.itemTitle,
+        id:        b.id,
+        customer:  b.renterName,
+        item:      b.itemTitle,
         startDate: formatDate(b.startDate),
-        endDate: formatDate(b.endDate),
-        status: toTrackingStatus(b),
+        endDate:   formatDate(b.endDate),
+        status:    toTrackingStatus(b),
       })))
     } catch (err) {
       setError(err.message)
@@ -67,67 +62,102 @@ export default function ActiveTracking() {
   const completedCount = trackingData.filter(r => r.status === 'Completed').length
 
   return (
-    <div className="at-page">
-      <div className="at-header">
+    <div className="at-root">
+
+      {/* ── Page header ── */}
+      <div className="at-page-header">
         <div>
-          <h1>Active Tracking</h1>
-          <p>Monitor rental activities and track item return schedules.</p>
+          <h1 className="at-page-title">Active Tracking</h1>
+          <p className="at-page-subtitle">Monitor rental activities and track item return schedules.</p>
         </div>
-        <button
-          onClick={fetchBookings}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', background: 'var(--surface)', color: 'var(--ink-2)', cursor: 'pointer', fontSize: 13 }}
-        >
-          <RefreshCw size={14} /> Refresh
+        <button className="at-refresh-btn" onClick={fetchBookings} aria-label="Refresh">
+          <RefreshCw size={15} />
+          Refresh
         </button>
       </div>
 
+      {/* ── Summary cards ── */}
       <div className="at-summary">
-        <div className="at-summary-card">
-          <div className="at-summary-icon ongoing"><MapPin size={20} /></div>
-          <div><p>Ongoing Rentals</p><h2>{ongoingCount}</h2></div>
+        <div className="at-summary-card at-card-ongoing">
+          <div className="at-summary-icon at-icon-ongoing">
+            <MapPin size={22} />
+          </div>
+          <div className="at-summary-body">
+            <p className="at-summary-label">Ongoing Rentals</p>
+            <h2 className="at-summary-value">{ongoingCount}</h2>
+          </div>
         </div>
-        <div className="at-summary-card">
-          <div className="at-summary-icon due"><Clock size={20} /></div>
-          <div><p>Due Soon</p><h2>{dueSoonCount}</h2></div>
+
+        <div className="at-summary-card at-card-due">
+          <div className="at-summary-icon at-icon-due">
+            <Clock size={22} />
+          </div>
+          <div className="at-summary-body">
+            <p className="at-summary-label">Due Soon</p>
+            <h2 className="at-summary-value">{dueSoonCount}</h2>
+          </div>
         </div>
-        <div className="at-summary-card">
-          <div className="at-summary-icon completed"><CheckCircle size={20} /></div>
-          <div><p>Completed Rentals</p><h2>{completedCount}</h2></div>
+
+        <div className="at-summary-card at-card-completed">
+          <div className="at-summary-icon at-icon-completed">
+            <CheckCircle size={22} />
+          </div>
+          <div className="at-summary-body">
+            <p className="at-summary-label">Completed Rentals</p>
+            <h2 className="at-summary-value">{completedCount}</h2>
+          </div>
         </div>
       </div>
 
-      <div className="at-content">
-        <div className="at-content-header">
+      {/* ── Rental Activities card ── */}
+      <div className="at-card">
+
+        <div className="at-card-header">
           <div>
-            <h2>Rental Activities</h2>
-            <p>View and monitor current rental records.</p>
+            <p className="at-card-title">Rental Activities</p>
+            <p className="at-card-count">
+              {loading ? 'Loading…' : `${filteredData.length} record${filteredData.length !== 1 ? 's' : ''}`}
+            </p>
+          </div>
+
+          {/* Search + filter controls */}
+          <div className="at-controls">
+            <div className="at-search-wrap">
+              <Search size={15} className="at-search-icon" />
+              <input
+                className="at-search"
+                type="text"
+                placeholder="Search customer or item…"
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            <div className="at-filter-wrap">
+              <Filter size={14} className="at-filter-icon" />
+              <select
+                className="at-filter-select"
+                value={activeFilter}
+                onChange={e => setActiveFilter(e.target.value)}
+                aria-label="Filter by status"
+              >
+                <option value="All">All Status</option>
+                <option value="Ongoing">Ongoing</option>
+                <option value="Due Soon">Due Soon</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <div className="at-toolbar">
-          <div className="at-search">
-            <Search size={17} />
-            <input
-              type="text"
-              placeholder="Search customer or item..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <select value={activeFilter} onChange={e => setActiveFilter(e.target.value)}>
-            <option value="All">All Status</option>
-            <option value="Ongoing">Ongoing</option>
-            <option value="Due Soon">Due Soon</option>
-            <option value="Completed">Completed</option>
-          </select>
-        </div>
+        {error && <div className="auth-error" style={{ margin: '12px 20px 0' }}>{error}</div>}
 
-        {error && <div className="auth-error" style={{ margin: '12px 0' }}>{error}</div>}
-
-        <div className="at-table-wrapper">
-          {loading ? (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--ink-3)' }}>Loading…</div>
-          ) : (
+        {loading ? (
+          <div className="at-empty"><p>Loading rental activities…</p></div>
+        ) : filteredData.length === 0 ? (
+          <div className="at-empty"><p>No rental activities found.</p></div>
+        ) : (
+          <div className="at-table-wrap">
             <table className="at-table">
               <thead>
                 <tr>
@@ -139,27 +169,27 @@ export default function ActiveTracking() {
                 </tr>
               </thead>
               <tbody>
-                {filteredData.length > 0 ? filteredData.map(rental => (
+                {filteredData.map(rental => (
                   <tr key={rental.id}>
-                    <td>{rental.customer}</td>
-                    <td><Package size={15} /> {rental.item}</td>
-                    <td>{rental.startDate}</td>
-                    <td>{rental.endDate}</td>
+                    <td className="at-customer">{rental.customer}</td>
+                    <td className="at-item">
+                      <Package size={14} className="at-item-icon" />
+                      {rental.item}
+                    </td>
+                    <td className="at-date">{rental.startDate}</td>
+                    <td className="at-date">{rental.endDate}</td>
                     <td>
-                      <span className={`at-status ${rental.status.toLowerCase().replace(' ', '-')}`}>
+                      <span className={`at-status at-status-${rental.status.toLowerCase().replace(' ', '-')}`}>
                         {rental.status}
                       </span>
                     </td>
                   </tr>
-                )) : (
-                  <tr>
-                    <td colSpan="5" className="at-empty">No rental activities found.</td>
-                  </tr>
-                )}
+                ))}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        )}
+
       </div>
     </div>
   )

@@ -1,46 +1,102 @@
-/* ── Staff Messages & Complaints page styles (sm-*) ─────────────────
-   The generic rr-* shell classes (cards, tabs, badges) come from
-   AdminRentalRequests.css; this file styles the two-pane inbox. */
+/* ═══════════════════════════════════════════════════════════════
+   StaffMessages.css — Messages & Complaints page
+   Design tokens (match Overview / Booking / Active Tracking):
+     Page header  #DBEAFE bg · 1px #60A5FA border · 16px radius
+     Cards        #FFFFFF bg · 1px #93C5FD border · 18px radius
+     Card headers #DBEAFE bg · 1px #BFDBFE bottom border
+     Tabs         centered, same as AdminRentalRequests
+     Text         #16345C primary · #64748B secondary
+   rr-* shell classes come from AdminRentalRequests.css;
+   sm-* classes handle the two-pane inbox layout.
+   ═══════════════════════════════════════════════════════════════ */
 
-/* The shared tab styles only ship orange/green/red count chips — add
-   the blue variant the "All" tab uses. */
-.rr-tc-blue { background: #DBEAFE; color: #1D4ED8; }
+/* ── Blue count chip for the "All" tab ── */
+.rr-tc-blue { background: #DBEAFE; color: #1E40AF; }
 
+/* ════════════════════════════════════════════════════════════
+   TWO-PANE GRID
+   ════════════════════════════════════════════════════════════ */
 .sm-panes {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 320px 1fr;
   gap: 20px;
   align-items: start;
 }
 
-/* Left pane: thread list */
-.sm-list-card .sm-list {
+/* Override rr-main-card border to match the page-wide #93C5FD standard */
+.sm-list-card,
+.sm-convo-card {
+  border-color: #93C5FD;
+  border-radius: 18px;
+  overflow: visible;   /* let convo card grow with content */
+}
+
+/* ════════════════════════════════════════════════════════════
+   LEFT PANE — THREAD LIST
+   ════════════════════════════════════════════════════════════ */
+
+/* Tabs — centred, evenly distributed (mirrors AdminRentalRequests) */
+.sm-list-card .rr-tabs-bar {
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+}
+
+.sm-list-card .rr-tab {
+  flex: 1;
+  justify-content: center;
+  padding: 12px 10px;
+  border-radius: 0;
+  position: relative;
+}
+
+/* Vertical separator between tabs */
+.sm-list-card .rr-tab:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 25%;
+  height: 50%;
+  width: 1px;
+  background: #BFDBFE;
+}
+
+/* Thread list scroll container */
+.sm-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 14px 16px 16px;
+  max-height: 540px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #93C5FD transparent;
 }
+.sm-list::-webkit-scrollbar       { width: 5px; }
+.sm-list::-webkit-scrollbar-thumb { background: #93C5FD; border-radius: 999px; }
 
+/* Individual thread button */
 .sm-thread {
   display: flex;
   flex-direction: column;
   gap: 5px;
   width: 100%;
   padding: 13px 14px;
-  border: 1px solid var(--line-1, #E5EBF4);
-  border-radius: var(--radius-md, 12px);
-  background: var(--surface, #fff);
+  border: 1px solid #BFDBFE;
+  border-radius: 12px;
+  background: #FFFFFF;
   cursor: pointer;
   text-align: left;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
-
 .sm-thread:hover {
-  border-color: var(--accent-line, #BFD6F5);
+  border-color: #93C5FD;
+  background: #F8FBFF;
 }
-
 .sm-thread-active {
-  border-color: var(--accent, #1769D2);
-  box-shadow: 0 0 0 3px var(--accent-soft, rgba(23, 105, 210, 0.14));
+  border-color: #2563EB;
+  background: #EFF6FF;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
 }
 
 .sm-thread-top {
@@ -51,18 +107,20 @@
 }
 
 .sm-thread-name {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
-  color: var(--ink-1, #12345A);
+  color: #16345C;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .sm-thread-subject {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: var(--ink-1, #12345A);
+  color: #334155;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin: 0;
 }
 
 .sm-thread-bottom {
@@ -76,7 +134,7 @@
   flex: 1;
   min-width: 0;
   font-size: 12px;
-  color: var(--ink-4, #8496AD);
+  color: #64748B;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -84,106 +142,122 @@
 
 .sm-thread-time {
   font-size: 11px;
-  color: var(--ink-4, #8496AD);
+  color: #94A3B8;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-/* Right pane: conversation */
+/* ════════════════════════════════════════════════════════════
+   RIGHT PANE — CONVERSATION
+   ════════════════════════════════════════════════════════════ */
 .sm-convo-card {
-  min-height: 480px;
+  min-height: 520px;
   display: flex;
   flex-direction: column;
 }
 
+/* Empty state */
 .sm-convo-empty {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   padding: 60px 20px;
-  color: var(--ink-3, #526780);
+  color: #94A3B8;
   font-size: 14px;
   text-align: center;
 }
 
+/* Convo wrapper */
 .sm-convo {
   display: flex;
   flex-direction: column;
   flex: 1;
 }
 
+/* Convo header — #DBEAFE background, same as card header */
 .sm-convo-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line-1, #E5EBF4);
+  padding: 18px 20px;
+  background: #DBEAFE;
+  border-bottom: 1px solid #BFDBFE;
+  border-radius: 17px 17px 0 0;
 }
 
 .sm-convo-subject {
-  font-size: 17px;
+  font-size: 15.5px;
   font-weight: 700;
-  color: var(--ink-1, #12345A);
+  color: #16345C;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .sm-convo-meta {
   font-size: 12px;
-  color: var(--ink-4, #8496AD);
-  margin-top: 3px;
+  color: #64748B;
+  margin-top: 4px;
+  line-height: 1.5;
 }
 
 .sm-convo-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
-/* Message bubbles */
+/* ── Message bubbles ── */
 .sm-convo-threadlist {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 2px;
+  gap: 16px;
+  padding: 20px;
   overflow-y: auto;
   max-height: 46vh;
+  scrollbar-width: thin;
+  scrollbar-color: #93C5FD transparent;
 }
+.sm-convo-threadlist::-webkit-scrollbar       { width: 5px; }
+.sm-convo-threadlist::-webkit-scrollbar-thumb { background: #93C5FD; border-radius: 999px; }
 
 .sm-message {
   max-width: 72%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
-
-.sm-message-customer {
-  align-self: flex-start;
-}
-
-.sm-message-staff {
-  align-self: flex-end;
-}
+.sm-message-customer { align-self: flex-start; }
+.sm-message-staff    { align-self: flex-end; }
 
 .sm-message-bubble {
-  padding: 11px 14px;
+  padding: 12px 15px;
   border-radius: 14px;
   font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--ink-1, #12345A);
+  line-height: 1.5;
   white-space: pre-wrap;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+/* Customer message — soft blue */
 .sm-message-customer .sm-message-bubble {
-  background: var(--surface-2, #DCEAFF);
-  border: 1px solid var(--line-1, #E5EBF4);
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #16345C;
   border-bottom-left-radius: 4px;
 }
 
+/* Staff message — royal blue */
 .sm-message-staff .sm-message-bubble {
-  background: var(--accent, #1769D2);
-  color: #fff;
+  background: #2563EB;
+  color: #FFFFFF;
   border-bottom-right-radius: 4px;
 }
 
@@ -192,12 +266,10 @@
   align-items: center;
   gap: 8px;
   font-size: 11px;
-  color: var(--ink-4, #8496AD);
+  color: #94A3B8;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
-
-.sm-message-staff .sm-message-meta {
-  justify-content: flex-end;
-}
+.sm-message-staff .sm-message-meta { justify-content: flex-end; }
 
 .sm-message-time {
   display: inline-flex;
@@ -205,33 +277,37 @@
   gap: 3px;
 }
 
-/* Reply area */
+/* ════════════════════════════════════════════════════════════
+   REPLY SECTION
+   ════════════════════════════════════════════════════════════ */
 .sm-reply {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 4px;
-  border-top: 1px solid var(--line-1, #E5EBF4);
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid #DBEAFE;
+  background: #FAFCFF;
 }
 
 .sm-reply textarea {
   width: 100%;
   resize: vertical;
-  min-height: 72px;
+  min-height: 76px;
   padding: 11px 13px;
-  border: 1px solid var(--line-1, #E5EBF4);
-  border-radius: var(--radius-md, 12px);
-  background: var(--surface, #fff);
-  color: var(--ink-1, #12345A);
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #16345C;
   font-size: 13.5px;
-  font-family: inherit;
-}
-
-.sm-reply textarea:focus {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   outline: none;
-  border-color: var(--accent, #1769D2);
-  box-shadow: 0 0 0 3px var(--accent-soft, rgba(23, 105, 210, 0.14));
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
+.sm-reply textarea:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+.sm-reply textarea::placeholder { color: #94A3B8; }
 
 .sm-reply-actions {
   display: flex;
@@ -242,104 +318,160 @@
 
 .sm-reply-hint {
   font-size: 11.5px;
-  color: var(--ink-4, #8496AD);
+  color: #64748B;
+  line-height: 1.5;
+  flex: 1;
+  min-width: 0;
 }
 
+/* Resolved note */
 .sm-convo-resolved-note {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 11px 13px;
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  border-radius: var(--radius-md, 12px);
-  background: rgba(16, 185, 129, 0.08);
-  font-size: 12.5px;
-  color: var(--ink-2, #2E4666);
+  gap: 10px;
+  margin: 16px 20px;
+  padding: 12px 15px;
+  border: 1px solid #A7F3D0;
+  border-radius: 10px;
+  background: #ECFDF5;
+  font-size: 13px;
+  color: #065F46;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-/* Buttons */
+/* ════════════════════════════════════════════════════════════
+   BUTTONS
+   ════════════════════════════════════════════════════════════ */
 .sm-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 8px 16px;
+  height: 36px;
   border: none;
-  border-radius: var(--radius-md, 12px);
+  border-radius: 9px;
   font-size: 13px;
   font-weight: 600;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   cursor: pointer;
-  transition: filter .15s ease, transform .15s ease;
+  white-space: nowrap;
+  transition: filter 0.15s, transform 0.15s;
 }
-
 .sm-btn:hover:not(:disabled) {
-  filter: brightness(1.05);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
-
-.sm-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+.sm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .sm-btn-send {
-  background: var(--accent, #1769D2);
-  color: #fff;
+  background: #2563EB;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+  flex-shrink: 0;
 }
-
 .sm-btn-resolve {
-  background: #059669;
-  color: #fff;
+  background: #10B981;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.22);
 }
-
 .sm-btn-reopen {
-  background: var(--surface-1, #F6F9FE);
-  border: 1px solid var(--line-1, #E5EBF4);
-  color: var(--ink-2, #2E4666);
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  color: #2563EB;
+}
+.sm-btn-reopen:hover:not(:disabled) {
+  background: #EFF6FF;
+  border-color: #2563EB;
 }
 
-/* ── Dark theme ── */
+/* ════════════════════════════════════════════════════════════
+   DARK THEME
+   ════════════════════════════════════════════════════════════ */
+[data-theme="dark"] .sm-list-card,
+[data-theme="dark"] .sm-convo-card {
+  border-color: #3E5F8A;
+}
+
 [data-theme="dark"] .sm-thread {
-  background: var(--surface-1, #16233B);
-  border-color: var(--line-2, #24344F);
+  background: #111A2E;
+  border-color: #24344F;
 }
-
+[data-theme="dark"] .sm-thread:hover {
+  background: rgba(37, 99, 235, 0.07);
+  border-color: #3E5F8A;
+}
 [data-theme="dark"] .sm-thread-active {
-  border-color: var(--accent, #4C93E8);
-  box-shadow: 0 0 0 3px rgba(76, 147, 232, 0.25);
+  border-color: #5B9AE5;
+  background: rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 2px rgba(91, 154, 229, 0.20);
 }
+[data-theme="dark"] .sm-thread-name    { color: #E2E8F0; }
+[data-theme="dark"] .sm-thread-subject { color: #CBD5E1; }
+
+[data-theme="dark"] .sm-convo-header {
+  background: #1E3A5F;
+  border-bottom-color: #24344F;
+}
+[data-theme="dark"] .sm-convo-subject { color: #E2E8F0; }
+[data-theme="dark"] .sm-convo-meta    { color: #8494AB; }
 
 [data-theme="dark"] .sm-message-customer .sm-message-bubble {
-  background: var(--surface-1, #16233B);
-  border-color: var(--line-2, #24344F);
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+  color: #E2E8F0;
+}
+[data-theme="dark"] .sm-message-staff .sm-message-bubble {
+  background: #2563EB;
+  color: #FFFFFF;
 }
 
-[data-theme="dark"] .sm-reply textarea,
+[data-theme="dark"] .sm-reply {
+  background: #0F1829;
+  border-top-color: #24344F;
+}
+[data-theme="dark"] .sm-reply textarea {
+  background: #16233B;
+  border-color: #3E5F8A;
+  color: #E2E8F0;
+}
+[data-theme="dark"] .sm-reply textarea:focus { border-color: #5B9AE5; }
+[data-theme="dark"] .sm-reply-hint { color: #8494AB; }
+
 [data-theme="dark"] .sm-btn-reopen {
-  background: var(--surface-1, #16233B);
+  background: #16233B;
+  border-color: #3E5F8A;
+  color: #60A5FA;
 }
 
-/* ── Responsive ── */
+[data-theme="dark"] .sm-convo-resolved-note {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: #34D399;
+  color: #A7F3D0;
+}
+
+/* ════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ════════════════════════════════════════════════════════════ */
 @media (max-width: 1100px) {
   .sm-panes {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-
-  .sm-convo-threadlist {
-    max-height: 38vh;
-  }
-
-  .sm-message {
-    max-width: 88%;
-  }
+  .sm-convo-threadlist { max-height: 38vh; }
+  .sm-message          { max-width: 88%; }
 }
 
 @media (max-width: 600px) {
   .sm-reply-actions {
     flex-direction: column;
-    align-items: flex-end;
+    align-items: stretch;
   }
+  .sm-btn-send { width: 100%; justify-content: center; }
+  .sm-convo-header { flex-direction: column; }
+}
 
-  .sm-convo-header {
-    flex-direction: column;
-  }
+/* sm-root overrides rr-root gap to give the two-pane layout proper room */
+.sm-root {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }

@@ -175,7 +175,7 @@ export default function StaffOverview() {
             <div className="so-stat-top">
               <span className="so-stat-label">{stat.label}</span>
               <span className={`so-stat-icon so-icon-${stat.variant}`}>
-                <stat.icon size={18} />
+                <stat.icon size={24} />
               </span>
             </div>
             <div className="so-stat-value">{stat.value}</div>

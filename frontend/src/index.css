@@ -1,58 +1,82 @@
 :root {
   --page-gutter: clamp(16px, 2.5vw, 36px);
   --hero-gutter: clamp(18px, 4vw, 52px);
-  --primary: #1769D2;
-  --primary-rgb: 23, 105, 210;
-  --primary-light: #DCEAFF;
-  --highlight: #2878F0;
-  --navy: #12345A;
-  --secondary-text: #526780;
-  --rating-star: #F59E0B;
-  --content-bg: #DCEAFF;
-  --secondary-bg: #F4F7FC;
-  --input-bg: #FFFFFF;
-  --bg: #EAF2FC;
-  --surface: #FFFFFF;
-  --text-dark: #12345A;
-  --text-muted: #526780;
-  --text-light: #526780;
-  --border: #2878F0;
-  --border-light: #2878F0;
-  --success: #1769D2;
-  --success-light: #DCEAFF;
-  --success-soft: #DCEAFF;
-  --success-line: #2878F0;
-  --warning: #F59E0B;
-  --warning-soft: #FFFBEB;
-  --warning-line: #FDE68A;
-  --info: #2878F0;
-  --danger: #EF4444;
-  --danger-soft: #FEF2F2;
+
+  /* ── Brand blue ── */
+  --primary:       #2563EB;
+  --primary-rgb:   37, 99, 235;
+  --primary-light: #EFF6FF;
+  --highlight:     #1D4ED8;
+
+  /* ── Named semantic ── */
+  --navy:           #16345C;
+  --secondary-text: #64748B;
+  --rating-star:    #F59E0B;
+
+  /* ── Backgrounds ── */
+  --bg:           #EDF4FF;   /* page background                  */
+  --content-bg:   #DBEAFE;   /* header bands, table headers      */
+  --secondary-bg: #EFF6FF;   /* hover tints, sub-areas           */
+  --input-bg:     #FFFFFF;
+
+  /* ── Surfaces ── */
+  --surface:   #FFFFFF;
+  --surface-1: #FFFFFF;
+  --surface-2: #EFF6FF;
+
+  /* ── Text ── */
+  --text-dark:  #16345C;
+  --text-muted: #64748B;
+  --text-light: #94A3B8;
+
+  /* ── Borders ── */
+  --border:       #BFDBFE;
+  --border-light: #DBEAFE;
+
+  /* ── Ink scale ── */
+  --ink-1: #16345C;
+  --ink-2: #1E4A80;
+  --ink-3: #64748B;
+  --ink-4: #94A3B8;
+
+  /* ── Lines ── */
+  --line-1: #BFDBFE;
+  --line-2: #DBEAFE;
+
+  /* ── Accent ── */
+  --accent:        #2563EB;
+  --accent-soft:   #DBEAFE;
+  --accent-softer: #EFF6FF;
+  --accent-line:   #BFDBFE;
+  --accent-shadow: rgba(37, 99, 235, 0.15);
+
+  /* ── Status ── */
+  --success:       #10B981;
+  --success-light: #D1FAE5;
+  --success-soft:  #ECFDF5;
+  --success-line:  #A7F3D0;
+  --warning:       #F59E0B;
+  --warning-soft:  #FFFBEB;
+  --warning-line:  #FDE68A;
+  --info:          #60A5FA;
+  --danger:        #EF4444;
+  --danger-soft:   #FEF2F2;
   --danger-softer: #FDF2F2;
-  --danger-line: #FECACA;
-  --danger-shadow: rgba(239, 68, 68, 0.3);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --danger-line:   #FECACA;
+  --danger-shadow: rgba(239, 68, 68, 0.25);
+
+  /* ── Radii ── */
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   20px;
   --radius-full: 9999px;
 
-  --ink-1: #12345A;
-  --ink-2: #12345A;
-  --ink-3: #526780;
-  --ink-4: #526780;
-  --surface-1: #FFFFFF;
-  --surface-2: #DCEAFF;
-  --line-1: #2878F0;
-  --line-2: #2878F0;
-  --accent: #1769D2;
-  --accent-soft: #DCEAFF;
-  --accent-softer: #EAF2FC;
-  --accent-line: #2878F0;
-  --accent-shadow: rgba(23, 105, 210, 0.18);
-  --shadow-sm: 0 1px 3px rgba(18, 52, 90, 0.08);
-  --shadow-md: 0 4px 16px -4px rgba(18, 52, 90, 0.12);
-  --shadow-lg: 0 12px 30px -8px rgba(18, 52, 90, 0.16);
+  /* ── Shadows ── */
+  --shadow-sm: 0 1px 3px rgba(37, 99, 235, 0.06);
+  --shadow-md: 0 4px 12px rgba(37, 99, 235, 0.08);
+  --shadow-lg: 0 8px 28px rgba(37, 99, 235, 0.12);
+
   --font: 'Inter', system-ui, -apple-system, sans-serif;
 }
 

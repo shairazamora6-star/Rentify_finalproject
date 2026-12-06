@@ -68,7 +68,7 @@
   align-items: center;
   gap: 15px;
   padding: 21px;
-  background: #FFFFFF;
+  background: #91e3ce;
   border: 1px solid #DCE8F5;
   border-radius: 13px;
 }
@@ -464,3 +464,953 @@
 [data-theme="dark"] .cs-modal textarea:focus { border-color: var(--accent); }
 [data-theme="dark"] .cs-cancel-btn { border-color: var(--border); background: var(--surface-2); color: var(--ink-2); }
 [data-theme="dark"] .cs-cancel-btn:hover { background: var(--surface-1); }
+
+/* ═══════════════════════════════════════════════════════════════
+   Categories alignment refinements — match Active Tracking design
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Root padding — match other staff pages */
+.cs-page {
+  padding: 28px 32px 56px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Page header — match bk/at page header */
+.cs-header {
+  padding: 20px 24px;
+  background: #DBEAFE;
+  border: 1px solid #60A5FA;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  margin-bottom: 24px;
+  align-items: center;
+}
+
+.cs-header h1 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0 0 5px;
+}
+
+.cs-header p {
+  font-size: 14px;
+  color: #64748B;
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Summary cards — match at-summary-card */
+.cs-summary {
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.cs-summary-card {
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+  padding: 20px;
+  gap: 16px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.cs-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.10);
+}
+
+.cs-summary-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.cs-summary-card p {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748B;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.cs-summary-card h2 {
+  font-size: 30px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0;
+}
+
+/* Content card — match at-card */
+.cs-content {
+  background: #FFFFFF;
+  border: 1px solid #93C5FD;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+  overflow: hidden;
+}
+
+/* Content header — match at-card-header */
+.cs-content-header {
+  padding: 18px 20px;
+  background: #DBEAFE;
+  border-bottom: 1px solid #BFDBFE;
+  border-radius: 17px 17px 0 0;
+}
+
+.cs-content-header h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #16345C;
+  letter-spacing: -0.01em;
+  margin: 0 0 3px;
+}
+
+.cs-content-header p {
+  font-size: 12.5px;
+  color: #64748B;
+  margin: 0;
+}
+
+/* Search bar — match at-search style */
+.cs-search {
+  margin: 16px 20px;
+  padding: 0 14px 0 14px;
+  height: 44px;
+  border: 1px solid #93C5FD;
+  border-radius: 10px;
+  background: #FFFFFF;
+  gap: 10px;
+  color: #94A3B8;
+  max-width: 420px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cs-search:focus-within {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+.cs-search svg { flex-shrink: 0; color: #94A3B8; }
+.cs-search input {
+  font-size: 13.5px;
+  color: #16345C;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+.cs-search input::placeholder { color: #94A3B8; }
+
+/* Category grid — tighten to match card design */
+.cs-grid {
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+
+/* Category cards — match at-summary-card spacing */
+.cs-category-card {
+  padding: 18px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 14px;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.04);
+}
+.cs-category-card:hover {
+  border-color: #60A5FA;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.10);
+}
+
+.cs-category-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;    /* vertically center icon and action buttons */
+  margin-bottom: 14px;
+  gap: 8px;
+}
+
+.cs-category-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #EFF6FF;
+  color: #2563EB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-actions {
+  display: flex;
+  align-items: center;    /* center buttons vertically */
+  gap: 6px;
+}
+
+.cs-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #BFDBFE;
+  background: #EFF6FF;
+  color: #2563EB;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.cs-actions button:first-child:hover {
+  background: #DBEAFE;
+  border-color: #2563EB;
+}
+.cs-actions button:last-child {
+  color: #64748B;
+  background: #F8FAFC;
+  border-color: #E2E8F0;
+}
+.cs-actions button:last-child:hover {
+  color: #EF4444;
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+
+.cs-category-card h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #16345C;
+  margin: 0 0 6px;
+  line-height: 1.3;
+}
+
+.cs-category-card > p {
+  font-size: 12.5px;
+  color: #64748B;
+  line-height: 1.6;
+  margin: 0;
+  min-height: 36px;
+}
+
+.cs-category-footer {
+  display: flex;
+  align-items: center;    /* vertically center icon and count */
+  gap: 7px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #EFF6FF;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Dark theme updates for new rules */
+[data-theme="dark"] .cs-header {
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+[data-theme="dark"] .cs-header h1 { color: #E2E8F0; }
+[data-theme="dark"] .cs-header p  { color: #94A3B8; }
+
+[data-theme="dark"] .cs-summary-card {
+  background: #111A2E;
+  border-color: #24344F;
+}
+[data-theme="dark"] .cs-summary-card p { color: #8494AB; }
+[data-theme="dark"] .cs-summary-card h2 { color: #E2E8F0; }
+
+[data-theme="dark"] .cs-content {
+  background: #111A2E;
+  border-color: #3E5F8A;
+}
+[data-theme="dark"] .cs-content-header {
+  background: #1E3A5F;
+  border-bottom-color: #24344F;
+}
+[data-theme="dark"] .cs-content-header h2 { color: #E2E8F0; }
+[data-theme="dark"] .cs-content-header p  { color: #94A3B8; }
+
+[data-theme="dark"] .cs-search {
+  background: #16233B;
+  border-color: #3E5F8A;
+}
+[data-theme="dark"] .cs-search:focus-within { border-color: #5B9AE5; }
+[data-theme="dark"] .cs-search input { color: #E2E8F0; }
+
+[data-theme="dark"] .cs-category-card {
+  background: #111A2E;
+  border-color: #24344F;
+}
+[data-theme="dark"] .cs-category-card:hover {
+  border-color: #3E5F8A;
+}
+[data-theme="dark"] .cs-category-icon { background: #1E3A5F; color: #60A5FA; }
+[data-theme="dark"] .cs-category-card h3 { color: #E2E8F0; }
+[data-theme="dark"] .cs-category-card > p { color: #94A3B8; }
+[data-theme="dark"] .cs-category-footer {
+  color: #8494AB;
+  border-top-color: #1A2740;
+}
+[data-theme="dark"] .cs-actions button {
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+  color: #60A5FA;
+}
+[data-theme="dark"] .cs-actions button:last-child {
+  background: #16233B;
+  border-color: #24344F;
+  color: #8494AB;
+}
+[data-theme="dark"] .cs-actions button:last-child:hover {
+  color: #F87171;
+  background: #2A1518;
+  border-color: #7F2D28;
+}
+
+@media (max-width: 860px) {
+  .cs-page { padding: 20px 18px 48px; }
+  .cs-header { flex-direction: column; align-items: flex-start; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Categories – final design pass to match Rental Listings exactly
+   Tokens: same as Rentals.css / Bookings.css
+     Header   #DBEAFE bg · 1px #60A5FA border · 16px radius
+     Card     #FFFFFF bg · 1px #93C5FD border · 18px radius
+     Card hdr #DBEAFE bg · 1px #BFDBFE bottom border
+     Text     #16345C primary · #64748B secondary
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Page root ── */
+.cs-page {
+  padding: 28px 32px 56px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: #16345C;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+/* ── Page header ── */
+.cs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  background: #DBEAFE;
+  border: 1px solid #60A5FA;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.cs-header h1 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0 0 5px;
+}
+
+.cs-header p {
+  font-size: 14px;
+  color: #64748B;
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Add Category button — matches rl-add-btn */
+.cs-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 20px;
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+  transition: background 0.15s, transform 0.15s;
+}
+.cs-add-btn:hover {
+  background: #1D4ED8;
+  transform: translateY(-1px);
+}
+
+/* ── Summary cards — match Rental Listings / Active Tracking ── */
+.cs-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.cs-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.cs-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.10);
+}
+
+.cs-summary-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #EFF6FF;
+  color: #2563EB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-summary-card p {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748B;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.cs-summary-card h2 {
+  font-size: 30px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0;
+}
+
+/* ── Rental Categories container — matches rl-card ── */
+.cs-content {
+  background: #FFFFFF;
+  border: 1px solid #93C5FD;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+  overflow: hidden;
+}
+
+/* Content header — flex row: title+count left · search right */
+.cs-content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  background: #DBEAFE;
+  border-bottom: 1px solid #BFDBFE;
+  border-radius: 17px 17px 0 0;
+}
+
+.cs-content-header h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #16345C;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 0 0 2px;
+}
+
+.cs-content-header p {
+  font-size: 12.5px;
+  color: #64748B;
+  margin: 0;
+}
+
+/* Search bar — lives inside the header, right-aligned */
+.cs-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  margin: 0;             /* no longer a block-level sibling */
+  padding: 0 14px;
+  width: 260px;
+  max-width: 100%;
+  border: 1px solid #93C5FD;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #94A3B8;
+  flex-shrink: 0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+.cs-search:focus-within {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+.cs-search svg    { flex-shrink: 0; color: #94A3B8; }
+.cs-search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13.5px;
+  color: #16345C;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+.cs-search input::placeholder { color: #94A3B8; }
+
+/* Summary cards — #DBEAFE background matching the header band */
+.cs-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: #DBEAFE;        /* ← same light-blue as header band */
+  border: 1px solid #60A5FA;  /* ← same border as page header */
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.cs-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.14);
+}
+
+.cs-summary-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.12);  /* slightly stronger blue on the blue bg */
+  color: #2563EB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-summary-card p {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1E40AF;              /* darker navy-blue on the light-blue bg */
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.cs-summary-card h2 {
+  font-size: 30px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0;
+}
+
+/* ── Category grid ── */
+.cs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+
+/* Category cards */
+.cs-category-card {
+  padding: 18px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 14px;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.04);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cs-category-card:hover {
+  border-color: #93C5FD;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.10);
+}
+
+.cs-category-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.cs-category-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cs-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #BFDBFE;
+  background: #EFF6FF;
+  color: #2563EB;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.cs-actions button:first-child:hover { background: #DBEAFE; border-color: #2563EB; }
+.cs-actions button:last-child { background: #F8FAFC; border-color: #E2E8F0; color: #64748B; }
+.cs-actions button:last-child:hover { background: #FEF2F2; border-color: #FECACA; color: #EF4444; }
+
+.cs-category-card h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #16345C;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 0 0 6px;
+}
+
+.cs-category-card > p {
+  font-size: 12.5px;
+  color: #64748B;
+  line-height: 1.6;
+  margin: 0;
+  min-height: 36px;
+}
+
+.cs-category-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #EFF6FF;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cs-empty {
+  grid-column: 1 / -1;
+  padding: 48px 24px;
+  text-align: center;
+  color: #94A3B8;
+  font-size: 14px;
+}
+
+/* ── Dark theme ── */
+[data-theme="dark"] .cs-summary-card {
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+[data-theme="dark"] .cs-summary-icon  { background: rgba(96, 165, 250, 0.20); color: #60A5FA; }
+[data-theme="dark"] .cs-summary-card p  { color: #93C5FD; }
+[data-theme="dark"] .cs-summary-card h2 { color: #E2E8F0; }
+
+[data-theme="dark"] .cs-content { background: #111A2E; border-color: #3E5F8A; }
+[data-theme="dark"] .cs-content-header { background: #1E3A5F; border-bottom-color: #24344F; }
+[data-theme="dark"] .cs-content-header h2 { color: #E2E8F0; }
+[data-theme="dark"] .cs-content-header p  { color: #94A3B8; }
+
+[data-theme="dark"] .cs-search { background: #16233B; border-color: #3E5F8A; }
+[data-theme="dark"] .cs-search:focus-within { border-color: #5B9AE5; }
+[data-theme="dark"] .cs-search input { color: #E2E8F0; }
+[data-theme="dark"] .cs-search svg   { color: #8494AB; }
+
+[data-theme="dark"] .cs-category-card { background: #111A2E; border-color: #24344F; }
+[data-theme="dark"] .cs-category-card:hover { border-color: #3E5F8A; }
+[data-theme="dark"] .cs-category-icon { background: #1E3A5F; color: #60A5FA; border-color: #3E5F8A; }
+[data-theme="dark"] .cs-category-card h3   { color: #E2E8F0; }
+[data-theme="dark"] .cs-category-card > p  { color: #94A3B8; }
+[data-theme="dark"] .cs-category-footer    { color: #8494AB; border-top-color: #1A2740; }
+[data-theme="dark"] .cs-actions button             { background: #1E3A5F; border-color: #3E5F8A; color: #60A5FA; }
+[data-theme="dark"] .cs-actions button:last-child  { background: #16233B; border-color: #24344F; color: #8494AB; }
+[data-theme="dark"] .cs-actions button:last-child:hover { background: #2A1518; border-color: #7F2D28; color: #F87171; }
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .cs-page    { padding: 20px 18px 48px; }
+  .cs-header  { flex-direction: column; align-items: flex-start; }
+  .cs-content-header { flex-direction: column; align-items: flex-start; }
+  .cs-search  { width: 100%; max-width: none; }
+  .cs-grid    { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cs-summary { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 540px) {
+  .cs-grid { grid-template-columns: 1fr; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Final visual pass — spacing, blue tints, centered stat cards
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Consistent section gaps ── */
+.cs-summary  { margin-bottom: 24px; gap: 20px; }
+.cs-grid     { gap: 20px; padding: 20px; }
+.cs-content  { overflow: hidden; }
+
+/* ── Summary stat cards — centered, blue tinted ── */
+.cs-summary-card {
+  flex-direction: column;       /* stack icon above label+number  */
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 20px;
+  background: #EFF6FF;          /* soft blue tint                 */
+  border: 1px solid #BFDBFE;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.07);
+  text-align: center;
+}
+.cs-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.13);
+}
+
+.cs-summary-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563EB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Label — small uppercase above the number */
+.cs-summary-card p {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1E40AF;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin: 0;
+  order: -1;    /* label sits above the number */
+}
+
+/* Number — large and prominent */
+.cs-summary-card h2 {
+  font-size: 36px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0;
+}
+
+/* ── Category cards — soft blue tint ── */
+.cs-category-card {
+  padding: 20px;
+  background: #EFF6FF;          /* soft blue tint matching stat cards */
+  border: 1px solid #BFDBFE;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.cs-category-card:hover {
+  border-color: #93C5FD;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.12);
+  transform: translateY(-2px);
+}
+
+/* Category icon — deeper blue on the blue card */
+.cs-category-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cs-category-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+/* Action buttons on blue-tinted card */
+.cs-actions button {
+  background: rgba(255, 255, 255, 0.70);
+  border-color: #BFDBFE;
+  color: #2563EB;
+}
+.cs-actions button:first-child:hover {
+  background: #DBEAFE;
+  border-color: #2563EB;
+}
+.cs-actions button:last-child {
+  background: rgba(255, 255, 255, 0.70);
+  border-color: #E2E8F0;
+  color: #64748B;
+}
+.cs-actions button:last-child:hover {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #EF4444;
+}
+
+.cs-category-card h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #16345C;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 0 0 6px;
+}
+
+.cs-category-card > p {
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.6;
+  margin: 0;
+  min-height: 36px;
+}
+
+/* Footer — divider uses a slightly darker blue on the tinted bg */
+.cs-category-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #BFDBFE;
+  color: #2563EB;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ── Dark theme updates ── */
+[data-theme="dark"] .cs-summary-card {
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+}
+[data-theme="dark"] .cs-summary-card p  { color: #93C5FD; }
+[data-theme="dark"] .cs-summary-card h2 { color: #E2E8F0; }
+[data-theme="dark"] .cs-summary-icon    { background: rgba(96, 165, 250, 0.18); color: #60A5FA; }
+
+[data-theme="dark"] .cs-category-card {
+  background: #1A2D4A;
+  border-color: #2E4F7C;
+}
+[data-theme="dark"] .cs-category-card:hover { border-color: #3E5F8A; }
+[data-theme="dark"] .cs-category-icon { background: rgba(96, 165, 250, 0.15); color: #60A5FA; border-color: #3E5F8A; }
+[data-theme="dark"] .cs-category-card h3   { color: #E2E8F0; }
+[data-theme="dark"] .cs-category-card > p  { color: #94A3B8; }
+[data-theme="dark"] .cs-category-footer    { color: #60A5FA; border-top-color: #2E4F7C; }
+
+[data-theme="dark"] .cs-actions button             { background: rgba(255,255,255,0.06); border-color: #3E5F8A; color: #60A5FA; }
+[data-theme="dark"] .cs-actions button:last-child  { color: #8494AB; border-color: #2E4F7C; }
+[data-theme="dark"] .cs-actions button:last-child:hover { background: #2A1518; border-color: #7F2D28; color: #F87171; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Summary cards — final pass matching reference image
+   Very light blue bg (#EEF3FF) · blue icon box · navy text
+   ═══════════════════════════════════════════════════════════════ */
+.cs-summary-card {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  padding: 32px 24px !important;
+  background: #EEF3FF !important;
+  border: 1px solid #D6E4FF !important;
+  border-radius: 20px !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.06) !important;
+  text-align: center !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.cs-summary-card:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.11) !important;
+}
+
+/* Icon box — matches reference: rounded square, blue tint */
+.cs-summary-card .cs-summary-icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 14px !important;
+  background: #DBEAFE !important;
+  color: #2563EB !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  order: 0 !important;
+}
+
+/* Label — uppercase, tight tracking, blue */
+.cs-summary-card p {
+  order: 1 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #2563EB !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  margin: 0 !important;
+}
+
+/* Number — big, dark navy */
+.cs-summary-card h2 {
+  order: 2 !important;
+  font-size: 44px !important;
+  font-weight: 800 !important;
+  color: #16345C !important;
+  letter-spacing: -0.05em !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+}
+
+/* Active Tracking summary cards — reference: horizontal layout,
+   pastels per status (blue / orange-yellow / green) */
+.at-summary-card.at-card-ongoing   { background: linear-gradient(135deg, #EEF3FF 0%, #DBEAFE 100%) !important; border-color: #BFDBFE !important; }
+.at-summary-card.at-card-due       { background: linear-gradient(135deg, #FFFCF0 0%, #FEF9C3 100%) !important; border-color: #FDE68A !important; }
+.at-summary-card.at-card-completed { background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%) !important; border-color: #A7F3D0 !important; }
+
+.at-summary-card.at-card-ongoing   .at-summary-icon { background: #DBEAFE !important; color: #2563EB !important; }
+.at-summary-card.at-card-due       .at-summary-icon { background: #FEF3C7 !important; color: #D97706 !important; }
+.at-summary-card.at-card-completed .at-summary-icon { background: #D1FAE5 !important; color: #059669 !important; }
+
+/* Dark overrides */
+[data-theme="dark"] .cs-summary-card {
+  background: #1A2D4A !important;
+  border-color: #2E4F7C !important;
+}
+[data-theme="dark"] .cs-summary-card .cs-summary-icon { background: #1E3A5F !important; color: #60A5FA !important; }
+[data-theme="dark"] .cs-summary-card p  { color: #60A5FA !important; }
+[data-theme="dark"] .cs-summary-card h2 { color: #E2E8F0 !important; }
