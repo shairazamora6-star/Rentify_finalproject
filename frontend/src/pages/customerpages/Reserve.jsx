@@ -97,7 +97,7 @@ export function DateRangePicker({ startDate, endDate, onSelect, minDate, classNa
           style={{ width: 34, height: 34, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-2)', border: '1px solid var(--line-1)', fontSize: 16, color: 'var(--ink-1)' }}>›</button>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, textAlign: 'center' }}>
-        {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => (
+        {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
           <span key={d} style={{ fontSize: 11, color: 'var(--ink-4)', fontWeight: 600, padding: '4px 0', textTransform: 'uppercase', letterSpacing: 0.5 }}>{d}</span>
         ))}
         {days.map((d, i) => d ? (() => {

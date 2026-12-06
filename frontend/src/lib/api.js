@@ -54,6 +54,23 @@ export function getDemoStaffUser(email) {
   return readStoredStaff().find(staff => staff.email === normalizedEmail) || null
 }
 
+/**
+ * Derive a stable integer id from an email address so that the same email
+ * always produces the same demo-user id across logout/login cycles.
+ * Without this, Date.now() would produce a new id on every login, causing
+ * stored extension-request customerId values to never match after re-login,
+ * which permanently disables the Extend button.
+ */
+function stableIdFromEmail(email) {
+  let hash = 0
+  const str = (email || '').trim().toLowerCase()
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0  // keep 32-bit int
+  }
+  // Ensure positive and large enough to look like a real id (> 0)
+  return Math.abs(hash) || 1
+}
+
 const staffCodeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
 // Issues a staff account (email + unique 8-character code) in the local

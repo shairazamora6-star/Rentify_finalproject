@@ -238,6 +238,23 @@ export function AppProvider({ children }) {
     sessionStorage.removeItem('rentify_token');
     sessionStorage.removeItem('rentify_access_token');
     sessionStorage.removeItem('rentify_refresh_token');
+    // Clear demo-mode per-session data so a fresh login starts clean.
+    // Extension requests and rental-update overlays are tied to the previous
+    // user's id; leaving them behind would permanently disable the Extend
+    // button for the next user because the old extensionStatus: 'submitted'
+    // would be rehydrated from rentify_demo_rental_updates on next boot.
+    if (isDemoMode) {
+      localStorage.removeItem('rentify_demo_rental_updates');
+      localStorage.removeItem('rentify_demo_extension_requests');
+    }
+    // Reset in-memory rentals back to the pristine mock data so the new
+    // session's Extend button conditions are evaluated from a clean slate.
+    if (isDemoMode) {
+      setRentals([
+        ...Object.values(mockRentals).flat(),
+        ...readStoredRentals(),
+      ]);
+    }
   };
 
   const addNotification = useCallback((notification) => {

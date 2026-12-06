@@ -1,95 +1,126 @@
+/* ============================================================
+   ExtendRental.css — Visual parity with the Reserve page
+   ============================================================ */
+
 .extend-rental-page {
   min-height: 100vh;
-  --extend-rental-card-border: 1px solid var(--accent-line);
-  --extend-rental-card-radius: 12px;
+  --extend-rental-card-border: 1.5px solid var(--accent-line);
+  --extend-rental-card-radius: 14px;
   --extend-rental-card-padding: 16px;
   --extend-rental-card-background: var(--surface);
 }
 
+/* ── Header progress segments: match Reserve (solid blue fill) ── */
 .extend-rental-header-progress-segment {
   flex: 1;
   height: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--accent);
-  background: var(--surface);
+  border-radius: 2px;
+  background: var(--line-1);       /* inactive = same gray as Reserve */
+  transition: background 0.3s;
+  border: none;                    /* Reserve uses no border on segments */
 }
 
 .extend-rental-header-progress-segment.is-active {
-  background: var(--accent);
+  background: var(--accent);       /* active = same solid blue as Reserve */
 }
 
+/* ── Timeline: match Reserve exactly ── */
 .extend-rental-timeline {
   position: relative;
-  margin: 0 0 24px;
-  padding: 0;
+  margin: 0 0 28px;
+  padding: 0 10px;
 }
 
-.extend-rental-timeline-track,
+/* Background track */
+.extend-rental-timeline-track {
+  position: absolute;
+  top: 16px;
+  left: 40px;
+  right: 40px;
+  width: auto;         /* override the percentage-based width */
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line-1);
+  z-index: 0;
+}
+
+/* Active blue fill */
 .extend-rental-timeline-fill {
   position: absolute;
   top: 16px;
-  left: 16.6667%;
-  width: 66.6667%;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--accent-line);
-}
-
-.extend-rental-timeline-fill {
-  width: 0;
+  left: 40px;
+  /* Width is set via inline style in JSX as a calc() expression — see note */
+  height: 3px;
+  border-radius: 2px;
   background: var(--accent);
-  transition: width 180ms ease;
+  box-shadow: 0 0 8px var(--accent-shadow);
+  transition: width 0.35s ease;
+  z-index: 0;
 }
 
+/* Step nodes row */
 .extend-rental-timeline-steps {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  justify-content: space-between;
+  z-index: 1;
 }
 
 .extend-rental-timeline-step {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 90px;
   min-width: 0;
-  justify-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
+/* Circle node — matches Reserve 32×32 */
 .extend-rental-timeline-node {
-  display: grid;
-  width: 34px;
-  height: 34px;
+  display: flex;
+  width: 32px;
+  height: 32px;
   place-items: center;
-  border: 2px solid var(--accent);
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--line-1);
   border-radius: 50%;
-  color: var(--accent);
-  background: #fff;
+  color: var(--ink-4);
+  background: var(--surface);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
+  transition: all 0.3s ease;
 }
 
 .extend-rental-timeline-node.is-active {
-  border-color: var(--accent);
-  color: #fff;
+  border: 3px solid var(--accent-soft);
+  color: #ffffff;
   background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-shadow);
 }
 
 .extend-rental-timeline-node.is-completed {
-  color: var(--accent);
-  background: #fff;
+  border: 2px solid var(--accent);
+  color: #ffffff;
+  background: var(--accent);
 }
 
+/* Step label */
 .extend-rental-timeline-label {
   color: var(--ink-4);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 500;
   text-align: center;
+  white-space: nowrap;
+  transition: color 0.3s, font-weight 0.3s;
 }
 
 .extend-rental-timeline-label.is-active {
   color: var(--accent);
-  font-weight: 750;
+  font-weight: 700;
 }
 
+/* ── Item summary card ── */
 .extend-rental-item-summary {
   display: flex;
   align-items: center;
@@ -147,10 +178,9 @@
   font-weight: 500;
 }
 
+/* ── Current period / review details / price breakdown ── */
 .extend-rental-current-period,
-.extend-rental-review-details,
-.extend-rental-price-breakdown,
-.extend-rental-selected-period {
+.extend-rental-review-details {
   display: grid;
   gap: 10px;
   margin: 0;
@@ -164,13 +194,6 @@
   margin-bottom: 16px;
 }
 
-.extend-rental-page .extend-rental-calendar {
-  padding: var(--extend-rental-card-padding);
-  border: var(--extend-rental-card-border);
-  border-radius: var(--extend-rental-card-radius);
-  background: var(--extend-rental-card-background);
-}
-
 .extend-rental-current-period > h2 {
   margin: 0 0 2px;
   color: var(--ink-1);
@@ -179,9 +202,7 @@
 }
 
 .extend-rental-current-period > div,
-.extend-rental-review-details > div,
-.extend-rental-price-breakdown > div,
-.extend-rental-selected-period > div {
+.extend-rental-review-details > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -192,15 +213,99 @@
 }
 
 .extend-rental-current-period strong,
-.extend-rental-review-details strong,
-.extend-rental-price-breakdown strong,
-.extend-rental-selected-period strong {
+.extend-rental-review-details strong {
   color: var(--ink-1);
   font-size: 12px;
   font-weight: 700;
   text-align: right;
 }
 
+/* ── Calendar: match Reserve's reserve-date-range-picker ── */
+.extend-rental-page .extend-rental-calendar {
+  border: 1.5px solid var(--accent-line);
+  border-radius: 16px;
+  padding: 18px 16px;
+  background: var(--surface);
+}
+
+/* ── Selected period / extension summary: light-blue tint like Reserve ── */
+.extend-rental-selected-period {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: var(--extend-rental-card-padding);
+  border: 1.5px solid var(--accent-line);
+  border-radius: var(--extend-rental-card-radius);
+  background: var(--accent-softer);    /* light blue tint — matches Reserve summary */
+}
+
+.extend-rental-selected-period > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.extend-rental-selected-period strong {
+  color: var(--accent);              /* blue values — matches Reserve summary emphasis */
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* ── Price Breakdown: white card, thin blue border, dark rows, blue total ── */
+.extend-rental-price-breakdown {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: var(--extend-rental-card-padding);
+  border: 1.5px solid var(--accent-line);   /* thin blue border — matches ref image */
+  border-radius: var(--extend-rental-card-radius);
+  background: var(--surface);               /* pure white */
+  box-shadow: none;
+}
+
+.extend-rental-price-breakdown > h3 {
+  margin: 0 0 2px;
+  color: var(--ink-1);                      /* dark navy heading */
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.extend-rental-price-breakdown > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-3);                      /* gray labels */
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.extend-rental-price-breakdown strong {
+  color: var(--ink-1);                      /* dark navy amounts on regular rows */
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.extend-rental-price-breakdown .extend-rental-price-total {
+  margin-top: 2px;
+  padding-top: 11px;
+  border-top: 1.5px solid var(--accent-line); /* thin blue divider above total */
+}
+
+.extend-rental-price-breakdown .extend-rental-price-total > span,
+.extend-rental-price-breakdown .extend-rental-price-total > strong {
+  color: var(--accent);                     /* blue total label + amount */
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* ── Step content wrapper ── */
 .extend-rental-step-content {
   display: grid;
   gap: 16px;
@@ -226,19 +331,24 @@
   line-height: 1.5;
 }
 
+/* ── Date input field: blue border like Reserve date pickers ── */
 .extend-rental-new-date-field {
   display: grid;
   gap: 7px;
   color: var(--ink-3);
   font-size: 12px;
   font-weight: 700;
+  padding: var(--extend-rental-card-padding);
+  border: 1.5px solid var(--accent-line);
+  border-radius: var(--extend-rental-card-radius);
+  background: var(--surface);
 }
 
 .extend-rental-new-date-field input {
   width: 100%;
   min-height: 46px;
   padding: 0 12px;
-  border: var(--extend-rental-card-border);
+  border: 1.5px solid var(--accent-line);
   border-radius: var(--extend-rental-card-radius);
   color: var(--ink-1);
   background: var(--surface);
@@ -251,36 +361,7 @@
   outline: 3px solid var(--accent-softer);
 }
 
-.extend-rental-selected-period {
-  margin: 0;
-  border-color: var(--accent-line);
-}
-
-.extend-rental-price-breakdown {
-  gap: 11px;
-  margin: 0;
-}
-
-.extend-rental-price-breakdown > h3 {
-  margin: 0 0 2px;
-  color: var(--ink-1);
-  font-size: 14px;
-  font-weight: 750;
-}
-
-.extend-rental-price-breakdown .extend-rental-price-total {
-  margin-top: 2px;
-  padding-top: 11px;
-  border-top: 1px solid var(--accent-line);
-}
-
-.extend-rental-price-breakdown .extend-rental-price-total > span,
-.extend-rental-price-breakdown .extend-rental-price-total > strong {
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 800;
-}
-
+/* ── Agreement checkbox ── */
 .extend-rental-agreement {
   display: flex;
   align-items: flex-start;
@@ -297,6 +378,7 @@
 
 .extend-rental-agreement.is-checked {
   border-color: var(--accent);
+  background: var(--accent-softer);
 }
 
 .extend-rental-agreement input {
@@ -307,6 +389,7 @@
   accent-color: var(--accent);
 }
 
+/* ── Step action buttons ── */
 .extend-rental-step-actions {
   display: grid;
   grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
@@ -320,6 +403,7 @@
   border-radius: 10px;
 }
 
+/* ── Payment method section ── */
 .extend-rental-payment-title {
   margin: 2px 0 -7px;
   color: var(--ink-1);
@@ -351,7 +435,7 @@
 .extend-rental-payment-method:hover,
 .extend-rental-payment-method.is-selected {
   border-color: var(--accent);
-  background: var(--extend-rental-card-background);
+  background: var(--accent-softer);
 }
 
 .extend-rental-payment-icon {
@@ -362,7 +446,7 @@
   place-items: center;
   border-radius: 9px;
   color: var(--accent);
-  background: var(--accent-softer);
+  background: var(--accent-soft);
 }
 
 .extend-rental-payment-copy {
@@ -402,6 +486,7 @@
   line-height: 1.5;
 }
 
+/* ── Confirmation modal ── */
 .extend-rental-confirmation-modal .rentify-modal-body {
   display: grid;
   gap: 14px;
@@ -489,24 +574,20 @@
   gap: 10px;
 }
 
+/* ── Responsive ── */
 @media (max-width: 520px) {
   .extend-rental-timeline {
     margin-bottom: 18px;
-    padding: 0;
-  }
-
-  .extend-rental-timeline-track,
-  .extend-rental-timeline-fill {
-    left: 16.6667%;
-    width: 66.6667%;
+    padding: 0 4px;
   }
 
   .extend-rental-timeline-step {
     min-width: 0;
+    width: 72px;
   }
 
   .extend-rental-timeline-label {
-    max-width: 82px;
+    max-width: 72px;
     font-size: 10px;
   }
 
@@ -522,7 +603,8 @@
   .extend-rental-current-period,
   .extend-rental-review-details,
   .extend-rental-price-breakdown,
-  .extend-rental-selected-period {
+  .extend-rental-selected-period,
+  .extend-rental-new-date-field {
     --extend-rental-card-padding: 14px;
   }
 
