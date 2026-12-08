@@ -1,0 +1,616 @@
+/* ═══════════════════════════════════════════════════════════════
+   AdminDesignSystem.css
+   Single scoped override file — applies Staff Dashboard visual
+   tokens to every Admin page uniformly.
+
+   Scope: .admin-shell:not(.staff-shell)
+   → zero bleed into Staff or Customer interfaces.
+
+   Source of truth — exact values from StaffOverview.css:
+     Page header  #DBEAFE bg · 1px #60A5FA · 16px radius
+     Card         #FFFFFF bg · 1px #60A5FA · 20px radius
+     Card header  #DBEAFE bg · 1px #BFDBFE bottom
+     Table thead  #DBEAFE bg · 1px #BFDBFE bottom
+     Row hover    #F0F7FF
+     Title        24px / 800 / -0.025em / #16345C
+     Subtitle     14px / 400 / #64748B
+     Primary      #2563EB     Navy #16345C
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════════
+   PAGE HEADERS
+   Every Admin page header class gets the exact Staff header box.
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .ann-page-header,
+.admin-shell:not(.staff-shell) .ae-page-header,
+.admin-shell:not(.staff-shell) .an-page-header,
+.admin-shell:not(.staff-shell) .rr-page-header,
+.admin-shell:not(.staff-shell) .cu-page-header,
+.admin-shell:not(.staff-shell) .ov-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  background: #DBEAFE;
+  border: 1px solid #60A5FA;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+}
+
+/* Page titles */
+.admin-shell:not(.staff-shell) .ann-page-title,
+.admin-shell:not(.staff-shell) .ae-page-title,
+.admin-shell:not(.staff-shell) .an-page-title,
+.admin-shell:not(.staff-shell) .rr-page-title,
+.admin-shell:not(.staff-shell) .ov-page-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.admin-shell:not(.staff-shell) .cu-header h1 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+/* Page subtitles */
+.admin-shell:not(.staff-shell) .ann-page-subtitle,
+.admin-shell:not(.staff-shell) .ae-page-subtitle,
+.admin-shell:not(.staff-shell) .an-page-subtitle,
+.admin-shell:not(.staff-shell) .rr-page-subtitle,
+.admin-shell:not(.staff-shell) .ov-page-subtitle {
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #64748B;
+  line-height: 1.5;
+}
+
+.admin-shell:not(.staff-shell) .cu-header p {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: #64748B;
+}
+
+/* ── Customers page header (uses cu-header, no cu-page-header class) ── */
+.admin-shell:not(.staff-shell) .cu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  background: #DBEAFE;
+  border: 1px solid #60A5FA;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   MAIN CARDS / PANELS
+   Source: so-card  #FFFFFF · 1px #60A5FA · 20px · shadow
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .rr-main-card,
+.admin-shell:not(.staff-shell) .ann-main-card,
+.admin-shell:not(.staff-shell) .ann-inbox-card,
+.admin-shell:not(.staff-shell) .ae-revenue-card,
+.admin-shell:not(.staff-shell) .ae-payouts-card,
+.admin-shell:not(.staff-shell) .ae-snapshot-card,
+.admin-shell:not(.staff-shell) .ae-summary-card,
+.admin-shell:not(.staff-shell) .an-main-card,
+.admin-shell:not(.staff-shell) .an-queue-card,
+.admin-shell:not(.staff-shell) .cu-content,
+.admin-shell:not(.staff-shell) .ov-card {
+  background: #FFFFFF;
+  border: 1px solid #60A5FA;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.06);
+  overflow: hidden;
+}
+
+/* ── Individual request / review / application cards ── */
+.admin-shell:not(.staff-shell) .rr-request-card,
+.admin-shell:not(.staff-shell) .rr-refund-request-card,
+.admin-shell:not(.staff-shell) .rr-extension-request-card,
+.admin-shell:not(.staff-shell) .rr-info-card {
+  background: #FFFFFF;
+  border-color: #BFDBFE;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.06);
+}
+.admin-shell:not(.staff-shell) .rr-request-card:hover,
+.admin-shell:not(.staff-shell) .rr-refund-request-card:hover,
+.admin-shell:not(.staff-shell) .rr-extension-request-card:hover {
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   CARD HEADERS  (blue band inside each card)
+   Source: so-card-header  #DBEAFE · 1px #BFDBFE bottom
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .rr-card-header,
+.admin-shell:not(.staff-shell) .ann-card-header,
+.admin-shell:not(.staff-shell) .ae-card-header,
+.admin-shell:not(.staff-shell) .ae-transactions-header,
+.admin-shell:not(.staff-shell) .an-card-header,
+.admin-shell:not(.staff-shell) .cu-content-header,
+.admin-shell:not(.staff-shell) .ov-card-header {
+  padding: 18px 20px;
+  background: #DBEAFE;
+  border-bottom: 1px solid #BFDBFE;
+  border-radius: 19px 19px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Card titles inside the blue header band */
+.admin-shell:not(.staff-shell) .rr-card-title,
+.admin-shell:not(.staff-shell) .ann-card-title,
+.admin-shell:not(.staff-shell) .ae-card-title,
+.admin-shell:not(.staff-shell) .an-card-title,
+.admin-shell:not(.staff-shell) .an-queue-title,
+.admin-shell:not(.staff-shell) .cu-content-header h2,
+.admin-shell:not(.staff-shell) .ov-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #16345C;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 0;
+}
+
+/* Card subtitles */
+.admin-shell:not(.staff-shell) .rr-card-subtitle,
+.admin-shell:not(.staff-shell) .ann-card-subtitle,
+.admin-shell:not(.staff-shell) .ae-card-subtitle,
+.admin-shell:not(.staff-shell) .an-card-subtitle,
+.admin-shell:not(.staff-shell) .an-queue-sub,
+.admin-shell:not(.staff-shell) .cu-content-header p,
+.admin-shell:not(.staff-shell) .ov-card-subtitle {
+  font-size: 12.5px;
+  color: #64748B;
+  margin-top: 3px;
+}
+
+/* ── Notifications / Reviews inline card variants ── */
+.admin-shell:not(.staff-shell) .ann-inbox-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  margin-bottom: 20px;
+  overflow: hidden; /* restore from card reset */
+}
+
+.admin-shell:not(.staff-shell) .an-queue-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  margin-bottom: 20px;
+}
+
+/* ── Earnings summary card ── */
+.admin-shell:not(.staff-shell) .ae-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TABS BARS
+   Source: so-card-header / rr-tabs-bar pattern
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .rr-tabs-bar,
+.admin-shell:not(.staff-shell) .ann-tabs-bar,
+.admin-shell:not(.staff-shell) .an-tabs-bar {
+  background: #FFFFFF;
+  border-bottom: 1px solid #DBEAFE;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TABLES  — thead matches Staff's so-queue-head exactly
+   Source: so-queue-head  #DBEAFE · 1px #BFDBFE
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .ann-table thead tr,
+.admin-shell:not(.staff-shell) .ae-table thead tr,
+.admin-shell:not(.staff-shell) .an-table thead tr,
+.admin-shell:not(.staff-shell) .cu-table thead tr {
+  background: #DBEAFE;
+  border-bottom: 1px solid #BFDBFE;
+}
+
+.admin-shell:not(.staff-shell) .ann-table th,
+.admin-shell:not(.staff-shell) .ae-table th,
+.admin-shell:not(.staff-shell) .an-table th,
+.admin-shell:not(.staff-shell) .cu-table th {
+  padding: 12px 20px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #16345C;
+  white-space: nowrap;
+}
+
+.admin-shell:not(.staff-shell) .ann-table td,
+.admin-shell:not(.staff-shell) .ae-table td,
+.admin-shell:not(.staff-shell) .an-table td,
+.admin-shell:not(.staff-shell) .cu-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid #EFF6FF;
+  color: #334155;
+  vertical-align: middle;
+  font-size: 13.5px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.admin-shell:not(.staff-shell) .ann-table tbody tr:last-child td,
+.admin-shell:not(.staff-shell) .ae-table tbody tr:last-child td,
+.admin-shell:not(.staff-shell) .an-table tbody tr:last-child td,
+.admin-shell:not(.staff-shell) .cu-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Row hover — Source: so-queue-row:hover #F0F7FF */
+.admin-shell:not(.staff-shell) .ann-row:hover td,
+.admin-shell:not(.staff-shell) .ae-row:hover td,
+.admin-shell:not(.staff-shell) .an-row:hover td,
+.admin-shell:not(.staff-shell) .cu-table tbody tr:hover td {
+  background: #F0F7FF;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   SEARCH BARS
+   Source: rr-search  44px · 1px #93C5FD · 10px radius
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .ann-search,
+.admin-shell:not(.staff-shell) .ae-search,
+.admin-shell:not(.staff-shell) .an-search,
+.admin-shell:not(.staff-shell) .rr-search {
+  height: 44px;
+  padding: 0 14px 0 36px;
+  border: 1px solid #93C5FD;
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 13.5px;
+  color: #16345C;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.admin-shell:not(.staff-shell) .ann-search:focus,
+.admin-shell:not(.staff-shell) .ae-search:focus,
+.admin-shell:not(.staff-shell) .an-search:focus,
+.admin-shell:not(.staff-shell) .rr-search:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+.admin-shell:not(.staff-shell) .ann-search::placeholder,
+.admin-shell:not(.staff-shell) .ae-search::placeholder,
+.admin-shell:not(.staff-shell) .an-search::placeholder,
+.admin-shell:not(.staff-shell) .rr-search::placeholder { color: #94A3B8; }
+
+/* ════════════════════════════════════════════════════════════════
+   BUTTONS
+   ════════════════════════════════════════════════════════════════ */
+
+/* Outline / secondary buttons (Refresh, Export, Filter) */
+.admin-shell:not(.staff-shell) .ae-export-btn,
+.admin-shell:not(.staff-shell) .ann-export-btn,
+.admin-shell:not(.staff-shell) .an-export-btn,
+.admin-shell:not(.staff-shell) .rr-filter-btn,
+.admin-shell:not(.staff-shell) .cu-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #2563EB;
+  cursor: pointer;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  transition: background 0.15s, border-color 0.15s;
+}
+.admin-shell:not(.staff-shell) .ae-export-btn:hover,
+.admin-shell:not(.staff-shell) .ann-export-btn:hover,
+.admin-shell:not(.staff-shell) .an-export-btn:hover,
+.admin-shell:not(.staff-shell) .rr-filter-btn:hover,
+.admin-shell:not(.staff-shell) .cu-refresh-btn:hover {
+  background: #EFF6FF;
+  border-color: #2563EB;
+}
+
+/* Primary approve button — Source: rr-btn-approve / so-review-btn */
+.admin-shell:not(.staff-shell) .rr-btn-approve {
+  background: #2563EB;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+  transition: background 0.15s, transform 0.1s;
+}
+.admin-shell:not(.staff-shell) .rr-btn-approve:hover:not(:disabled) {
+  background: #1D4ED8;
+  transform: translateY(-1px);
+}
+
+/* View / detail buttons */
+.admin-shell:not(.staff-shell) .rr-btn-view,
+.admin-shell:not(.staff-shell) .cu-view-btn,
+.admin-shell:not(.staff-shell) .an-btn-review {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border: 1.5px solid #BFDBFE;
+  border-radius: 8px;
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  transition: background 0.15s, border-color 0.15s;
+}
+.admin-shell:not(.staff-shell) .rr-btn-view:hover,
+.admin-shell:not(.staff-shell) .cu-view-btn:hover,
+.admin-shell:not(.staff-shell) .an-btn-review:hover {
+  background: #DBEAFE;
+  border-color: #2563EB;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   PAGINATION
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .ann-pagination,
+.admin-shell:not(.staff-shell) .ae-pagination,
+.admin-shell:not(.staff-shell) .an-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid #EFF6FF;
+  font-size: 13px;
+  color: #64748B;
+  background: #FFFFFF;
+  border-radius: 0 0 19px 19px;
+}
+
+.admin-shell:not(.staff-shell) .ann-page-btn,
+.admin-shell:not(.staff-shell) .ae-page-btn,
+.admin-shell:not(.staff-shell) .an-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #2563EB;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  transition: background 0.15s, border-color 0.15s;
+}
+.admin-shell:not(.staff-shell) .ann-page-btn:hover,
+.admin-shell:not(.staff-shell) .ae-page-btn:hover,
+.admin-shell:not(.staff-shell) .an-page-btn:hover {
+  background: #EFF6FF;
+  border-color: #2563EB;
+}
+.admin-shell:not(.staff-shell) .ann-page-btn[disabled],
+.admin-shell:not(.staff-shell) .ae-page-btn[disabled],
+.admin-shell:not(.staff-shell) .an-page-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+/* ════════════════════════════════════════════════════════════════
+   NOTIFICATION / REVIEW ICON CHIPS
+   ════════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .ann-ic-blue   { background: #EFF6FF; color: #2563EB; }
+.admin-shell:not(.staff-shell) .ann-ic-teal   { background: #ECFDF5; color: #10B981; }
+.admin-shell:not(.staff-shell) .ann-ic-orange { background: #FEF3C7; color: #D97706; }
+.admin-shell:not(.staff-shell) .ann-ic-red    { background: #FEE2E2; color: #EF4444; }
+.admin-shell:not(.staff-shell) .ann-ic-violet { background: #EDE9FE; color: #7C3AED; }
+.admin-shell:not(.staff-shell) .an-queue-icon { background: #EFF6FF; color: #2563EB; border-radius: 10px; }
+
+/* Review stars */
+.admin-shell:not(.staff-shell) .an-star-on  { color: #F59E0B; }
+.admin-shell:not(.staff-shell) .an-star-off { color: #CBD5E1; }
+
+/* Review state pills */
+.admin-shell:not(.staff-shell) .an-pill-published { background: #D1FAE5; color: #065F46; }
+.admin-shell:not(.staff-shell) .an-pill-flagged   { background: #FEF3C7; color: #B45309; }
+.admin-shell:not(.staff-shell) .an-pill-hidden    { background: #E2E8F0; color: #475569; }
+.admin-shell:not(.staff-shell) .an-pill-removed   { background: #FEE2E2; color: #DC2626; }
+
+/* Earnings chart bar colour */
+.admin-shell:not(.staff-shell) .ae-bar-fill { background: #2563EB; }
+
+/* Summary stat cards on Customers page */
+.admin-shell:not(.staff-shell) .cu-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.admin-shell:not(.staff-shell) .cu-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+.admin-shell:not(.staff-shell) .cu-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.10);
+}
+.admin-shell:not(.staff-shell) .cu-summary-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.admin-shell:not(.staff-shell) .cu-summary-icon.total    { background: #EFF6FF; color: #2563EB; }
+.admin-shell:not(.staff-shell) .cu-summary-icon.active   { background: #ECFDF5; color: #10B981; }
+.admin-shell:not(.staff-shell) .cu-summary-icon.inactive { background: #FEF3C7; color: #D97706; }
+.admin-shell:not(.staff-shell) .cu-summary-card p {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748B;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+.admin-shell:not(.staff-shell) .cu-summary-card h2 {
+  font-size: 30px;
+  font-weight: 800;
+  color: #16345C;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0;
+}
+
+/* Empty states */
+.admin-shell:not(.staff-shell) .rr-empty,
+.admin-shell:not(.staff-shell) .ann-empty,
+.admin-shell:not(.staff-shell) .ae-empty,
+.admin-shell:not(.staff-shell) .an-empty,
+.admin-shell:not(.staff-shell) .cu-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  color: #94A3B8;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   DARK THEME
+   ════════════════════════════════════════════════════════════════ */
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-page-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-page-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-page-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .rr-page-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ov-page-header {
+  background: #1E3A5F;
+  border-color: #3E5F8A;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-page-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-page-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-page-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .rr-page-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ov-page-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-header h1 { color: #E2E8F0; }
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-page-subtitle,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-page-subtitle,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-page-subtitle,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .rr-page-subtitle,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ov-page-subtitle,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-header p { color: #94A3B8; }
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .rr-main-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-main-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-inbox-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-revenue-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-payouts-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-snapshot-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-summary-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-main-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-queue-card,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-content,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ov-card {
+  background: #111A2E;
+  border-color: #3E5F8A;
+}
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .rr-card-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-card-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-card-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-transactions-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-card-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-content-header,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ov-card-header {
+  background: #1E3A5F;
+  border-bottom-color: #24344F;
+}
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .rr-card-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-card-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-card-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-card-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-queue-title,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-content-header h2,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ov-card-title { color: #E2E8F0; }
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-table thead tr,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-table thead tr,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-table thead tr {
+  background: #1E3A5F;
+  border-bottom-color: #24344F;
+}
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-table th,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-table th,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-table th { color: #93C5FD; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-table td,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-table td,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-table td { border-bottom-color: #1A2740; color: #CBD5E1; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-row:hover td,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-row:hover td,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-row:hover td { background: rgba(37, 99, 235, 0.07); }
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-summary-card {
+  background: #111A2E;
+  border-color: #24344F;
+}
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-summary-card p  { color: #8494AB; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .cu-summary-card h2 { color: #E2E8F0; }
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ann-pagination,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-pagination,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .an-pagination {
+  background: #111A2E;
+  border-top-color: #1A2740;
+  color: #8494AB;
+}
+
+[data-theme="dark"] .admin-shell:not(.staff-shell) .ae-bar-fill { background: #3B82F6; }

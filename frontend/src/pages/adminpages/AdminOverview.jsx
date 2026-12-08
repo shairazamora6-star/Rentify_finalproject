@@ -454,11 +454,11 @@ const filteredListings = useMemo(() => {
 
   return (
     <div className="ov-root">
-      {/* ── Header ── */}
-      <div className="ov-header">
-        <div className="ov-header-left">
-          <h1 className="ov-title">Marketplace Overview</h1>
-          <p className="ov-subtitle">Monitor rentals, inventory and customer demand.</p>
+      {/* ── Header — same blue box as Staff Dashboard / Applications page ── */}
+      <div className="ov-page-header">
+        <div>
+          <h1 className="ov-page-title">Marketplace Overview</h1>
+          <p className="ov-page-subtitle">Monitor rentals, inventory and customer demand.</p>
         </div>
         <div className="ov-header-right">
           <div className="ov-search-wrap">

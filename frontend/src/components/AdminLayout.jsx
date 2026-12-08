@@ -19,6 +19,8 @@ import {
 import { useAdmin } from '../contexts/AdminContext'
 import { useApp } from '../contexts/AppContext'
 import '../pages/adminpages/Admin.css'
+import '../pages/adminpages/AdminBackground.css'
+import '../pages/adminpages/AdminDesignSystem.css'
 import RentifyLogo from './RentifyLogo'
 
 // ── Sidebar navigation (rental ops + marketplace pages moved to /staff) ──

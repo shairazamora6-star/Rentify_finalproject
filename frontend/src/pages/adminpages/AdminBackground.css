@@ -1,0 +1,179 @@
+/* ═══════════════════════════════════════════════════════════════
+   AdminBackground.css — Admin portal shell overrides
+   Mirrors StaffBackground.css exactly, scoped to
+   .admin-shell:not(.staff-shell) so Staff and Customer are unaffected.
+
+   Exact values extracted from StaffBackground.css and StaffOverview.css:
+     Sidebar    linear-gradient(180deg,#0F3A8A,#174EA6,#1E63C3)
+     Header     #FFFFFF bg · 1px #BFDBFE border
+     Page bg    #EDF4FF
+     Cards      #FFFFFF bg · 1px solid #60A5FA · radius 20px
+     Card hdr   #DBEAFE bg · 1px #BFDBFE bottom
+     Primary    #2563EB  Navy #16345C
+   ═══════════════════════════════════════════════════════════════ */
+
+.admin-shell:not(.staff-shell) {
+  background: #EDF4FF;
+}
+
+.admin-shell:not(.staff-shell) .admin-main {
+  background-color: #EDF4FF;
+  background-image: none;
+}
+
+/* ── Header — matches Staff header exactly ── */
+.admin-shell:not(.staff-shell) .admin-header {
+  background: #FFFFFF;
+  border-bottom: 1px solid #BFDBFE;
+  box-shadow: 0 1px 6px rgba(37, 99, 235, 0.08);
+}
+
+.admin-shell:not(.staff-shell) .admin-header-brand-name {
+  color: #16345C;
+  font-weight: 800;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.admin-shell:not(.staff-shell) .admin-header-brand-badge {
+  background: #EFF6FF;
+  color: #2563EB;
+  border: 1px solid #BFDBFE;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.admin-shell:not(.staff-shell) .admin-header-username {
+  color: #16345C;
+  font-weight: 600;
+}
+
+.admin-shell:not(.staff-shell) .admin-header-avatar {
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  color: #fff;
+  border: 2px solid #BFDBFE;
+  font-weight: 700;
+}
+
+.admin-shell:not(.staff-shell) .admin-theme-toggle {
+  border-color: #BFDBFE;
+  color: #2563EB;
+}
+.admin-shell:not(.staff-shell) .admin-theme-toggle:hover {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+
+.admin-shell:not(.staff-shell) .admin-sidebar-toggle {
+  border-color: #BFDBFE;
+  color: #2563EB;
+}
+.admin-shell:not(.staff-shell) .admin-sidebar-toggle:hover {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+
+.admin-shell:not(.staff-shell) .admin-hamburger-btn {
+  background: #fff;
+  border-color: #BFDBFE;
+}
+.admin-shell:not(.staff-shell) .admin-hamburger-btn span { background: #2563EB; }
+.admin-shell:not(.staff-shell) .admin-hamburger-btn:hover,
+.admin-shell:not(.staff-shell) .admin-hamburger-btn.is-open {
+  border-color: #2563EB;
+  background: #EFF6FF;
+}
+.admin-shell:not(.staff-shell) .admin-hamburger-btn:hover span,
+.admin-shell:not(.staff-shell) .admin-hamburger-btn.is-open span { background: #2563EB; }
+
+/* ── Hamburger dropdown ── */
+.admin-shell:not(.staff-shell) .admin-hamburger-dropdown {
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12);
+}
+.admin-shell:not(.staff-shell) .admin-hdd-name    { color: #16345C; font-weight: 700; }
+.admin-shell:not(.staff-shell) .admin-hdd-email   { color: #64748B; }
+.admin-shell:not(.staff-shell) .admin-hdd-divider { background: #DBEAFE; }
+.admin-shell:not(.staff-shell) .admin-hdd-item    { color: #16345C; }
+.admin-shell:not(.staff-shell) .admin-hdd-item:hover { background: #EFF6FF; color: #2563EB; }
+.admin-shell:not(.staff-shell) .admin-hdd-signout { color: #EF4444; }
+.admin-shell:not(.staff-shell) .admin-hdd-signout:hover { background: #FEF2F2; color: #EF4444; }
+
+/* ════════════════════════════════════════════════════════════
+   SIDEBAR — exact same gradient as Staff sidebar
+   Source: StaffBackground.css .staff-shell .admin-sidebar
+   ════════════════════════════════════════════════════════════ */
+.admin-shell:not(.staff-shell) .admin-sidebar {
+  background: linear-gradient(180deg, #0F3A8A 0%, #174EA6 40%, #1E63C3 100%);
+  border-right: none;
+  box-shadow: 3px 0 16px rgba(15, 58, 138, 0.20);
+}
+
+.admin-shell:not(.staff-shell) .admin-nav-section-label {
+  color: rgba(191, 219, 254, 0.60);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-shell:not(.staff-shell) .admin-nav a {
+  color: rgba(219, 234, 254, 0.80);
+  font-weight: 500;
+  border-radius: 10px;
+}
+.admin-shell:not(.staff-shell) .admin-nav a svg { color: rgba(147, 197, 253, 0.65); }
+
+.admin-shell:not(.staff-shell) .admin-nav a:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+.admin-shell:not(.staff-shell) .admin-nav a:hover svg { color: #FFFFFF; }
+
+.admin-shell:not(.staff-shell) .admin-nav a.active {
+  background: #3B82F6;
+  color: #FFFFFF;
+  font-weight: 700;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+}
+.admin-shell:not(.staff-shell) .admin-nav a.active svg { color: #FFFFFF; }
+.admin-shell:not(.staff-shell) .admin-nav a.active::before { background: rgba(255, 255, 255, 0.60); }
+
+.admin-shell:not(.staff-shell) .admin-nav-section + .admin-nav-section {
+  border-top-color: rgba(255, 255, 255, 0.10);
+}
+
+.admin-shell:not(.staff-shell) .admin-sidebar-overlay {
+  background: rgba(15, 58, 138, 0.35);
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK THEME
+   ════════════════════════════════════════════════════════════ */
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-main {
+  background-color: #0B1220;
+  background-image: none;
+}
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-header {
+  background: #111A2E;
+  border-bottom-color: #24344F;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-header-brand-name,
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-header-username { color: #E2E8F0; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-header-brand-badge {
+  background: #1E3A5F; color: #60A5FA; border-color: #3E5F8A;
+}
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-hamburger-dropdown {
+  background: #111A2E; border-color: #24344F;
+}
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-hdd-name    { color: #E2E8F0; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-hdd-email   { color: #94A3B8; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-hdd-divider { background: #24344F; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-hdd-item    { color: #CBD5E1; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-hdd-item:hover { background: #1E3A5F; color: #60A5FA; }
+[data-theme="dark"] .admin-shell:not(.staff-shell) .admin-sidebar {
+  background: linear-gradient(180deg, #060F22 0%, #0B2D6B 50%, #0F3A8A 100%);
+  box-shadow: 3px 0 16px rgba(0, 0, 0, 0.5);
+}
